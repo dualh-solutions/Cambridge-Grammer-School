@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+dist-ssr/
+*.local
+
+# Environment files (keep .env.example tracked)
+.env
+.env.*
+!.env.example
+
+# Firebase service accounts & keys (never commit credentials)
+*service-account*.json
+*serviceAccount*.json
+*firebase-adminsdk*.json
+*.pem
+*.key
+*.p12
+
+# Firebase Emulator & debug logs
+.firebase/
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*
+
+# Vercel
+.vercel/
+
+# Coverage & test output
+coverage/
+
+# Editor / OS junk
+.DS_Store
+Thumbs.db
