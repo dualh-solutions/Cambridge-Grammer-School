@@ -139,9 +139,16 @@ export function ClassesSessionsPage() {
   }
 
   if (sessionsQuery.isError || classesQuery.isError || subjectsQuery.isError) {
+    const error = sessionsQuery.error ?? classesQuery.error ?? subjectsQuery.error;
+    console.error('Failed to load academic structure:', {
+      sessions: sessionsQuery.error,
+      classes: classesQuery.error,
+      subjects: subjectsQuery.error,
+    });
     return (
       <ErrorState
         message="Could not load school academic structure."
+        code={error instanceof Error ? error.message : String(error ?? '')}
         onRetry={() => {
           void sessionsQuery.refetch();
           void classesQuery.refetch();

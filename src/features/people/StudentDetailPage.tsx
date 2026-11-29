@@ -87,6 +87,13 @@ export function StudentDetailPage() {
       <ErrorState
         title="Student not found"
         message={`No student found with ID ${studentId}.`}
+        code={
+          studentQuery.error instanceof Error
+            ? studentQuery.error.message
+            : studentQuery.error
+              ? String(studentQuery.error)
+              : undefined
+        }
         onRetry={() => navigate('/admin/students')}
       />
     );

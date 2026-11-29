@@ -68,6 +68,11 @@ export function TeachersPage() {
     return (
       <ErrorState
         message="Could not load teachers catalogue."
+        code={
+          teachersQuery.error instanceof Error
+            ? teachersQuery.error.message
+            : String(teachersQuery.error ?? '')
+        }
         onRetry={() => void teachersQuery.refetch()}
       />
     );

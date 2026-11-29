@@ -64,8 +64,12 @@ export function ErrorState({
         />
       </svg>
       <p className="text-sm font-medium text-ink">{title}</p>
-      <p className="mt-1 max-w-xs text-xs text-ink-muted">{message}</p>
-      {code && <p className="mt-1 font-mono text-xs text-ink-muted">{code}</p>}
+      <p className="mt-1 max-w-sm text-xs text-ink-muted">{message}</p>
+      {code && (
+        <div className="mt-3 max-w-lg overflow-x-auto rounded border border-status-danger/30 bg-red-100/80 px-3 py-2 text-left font-mono text-xs text-status-danger">
+          {code}
+        </div>
+      )}
       {onRetry && (
         <Button variant="secondary" size="sm" className="mt-4" onClick={onRetry}>
           Retry

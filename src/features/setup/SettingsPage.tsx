@@ -51,9 +51,11 @@ export function SettingsPage() {
   }
 
   if (schoolQuery.isError || gradingQuery.isError || feeTypesQuery.isError) {
+    const error = schoolQuery.error ?? gradingQuery.error ?? feeTypesQuery.error;
     return (
       <ErrorState
         message="Could not load school settings."
+        code={error instanceof Error ? error.message : String(error ?? '')}
         onRetry={() => {
           void schoolQuery.refetch();
           void gradingQuery.refetch();

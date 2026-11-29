@@ -146,6 +146,11 @@ export function StudentsPage() {
       ) : studentsQuery.isError ? (
         <ErrorState
           message="Could not load student records."
+          code={
+            studentsQuery.error instanceof Error
+              ? studentsQuery.error.message
+              : String(studentsQuery.error ?? '')
+          }
           onRetry={() => void studentsQuery.refetch()}
         />
       ) : students.length === 0 ? (

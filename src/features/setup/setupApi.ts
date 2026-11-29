@@ -84,10 +84,10 @@ export const DEFAULT_CLASSES: Array<{
 
 export async function listSessions(): Promise<AcademicSession[]> {
   const firestore = requireDb();
-  const snap = await getDocs(
-    query(collection(firestore, 'sessions'), orderBy('startDate', 'desc')),
-  );
-  return snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<AcademicSession, 'id'>) }));
+  const snap = await getDocs(collection(firestore, 'sessions'));
+  return snap.docs
+    .map((d) => ({ id: d.id, ...(d.data() as Omit<AcademicSession, 'id'>) }))
+    .sort((a, b) => (b.startDate || '').localeCompare(a.startDate || ''));
 }
 
 export async function saveSession(values: SessionFormValues, existingId?: string): Promise<string> {
@@ -161,8 +161,10 @@ export async function deleteSession(sessionId: string): Promise<void> {
 
 export async function listClasses(): Promise<SchoolClass[]> {
   const firestore = requireDb();
-  const snap = await getDocs(query(collection(firestore, 'classes'), orderBy('order', 'asc')));
-  return snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<SchoolClass, 'id'>) }));
+  const snap = await getDocs(collection(firestore, 'classes'));
+  return snap.docs
+    .map((d) => ({ id: d.id, ...(d.data() as Omit<SchoolClass, 'id'>) }))
+    .sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
 }
 
 export async function saveClass(values: ClassFormValues, existingId?: string): Promise<string> {
@@ -297,8 +299,10 @@ export async function deleteSection(sectionId: string): Promise<void> {
 
 export async function listSubjects(): Promise<Subject[]> {
   const firestore = requireDb();
-  const snap = await getDocs(query(collection(firestore, 'subjects'), orderBy('name', 'asc')));
-  return snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Subject, 'id'>) }));
+  const snap = await getDocs(collection(firestore, 'subjects'));
+  return snap.docs
+    .map((d) => ({ id: d.id, ...(d.data() as Omit<Subject, 'id'>) }))
+    .sort((a, b) => a.name.localeCompare(b.name));
 }
 
 export async function saveSubject(values: SubjectFormValues, existingId?: string): Promise<string> {

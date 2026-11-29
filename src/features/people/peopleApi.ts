@@ -1,4 +1,4 @@
-import { collection, doc, getDoc, getDocs, orderBy, query, where } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, query, where } from 'firebase/firestore';
 import { apiPost } from '../../lib/apiClient';
 import { db } from '../../lib/firebase';
 import { resizeImageToBlob } from '../../lib/imageResize';
@@ -29,8 +29,10 @@ function requireDb() {
 
 export async function listTeachers(): Promise<Teacher[]> {
   const firestore = requireDb();
-  const snap = await getDocs(query(collection(firestore, 'teachers'), orderBy('fullName', 'asc')));
-  return snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Teacher, 'id'>) }));
+  const snap = await getDocs(collection(firestore, 'teachers'));
+  return snap.docs
+    .map((d) => ({ id: d.id, ...(d.data() as Omit<Teacher, 'id'>) }))
+    .sort((a, b) => a.fullName.localeCompare(b.fullName));
 }
 
 export async function getTeacher(id: string): Promise<Teacher | null> {
@@ -74,20 +76,20 @@ export interface StudentFilters {
 
 export async function listStudents(filters?: StudentFilters): Promise<Student[]> {
   const firestore = requireDb();
-  let q = query(collection(firestore, 'students'), orderBy('fullName', 'asc'));
+  const snap = await getDocs(collection(firestore, 'students'));
+  let students = snap.docs
+    .map((d) => ({ id: d.id, ...(d.data() as Omit<Student, 'id'>) }))
+    .sort((a, b) => a.fullName.localeCompare(b.fullName));
 
   if (filters?.status && filters.status !== 'all') {
-    q = query(q, where('status', '==', filters.status));
+    students = students.filter((s) => s.status === filters.status);
   }
   if (filters?.classId && filters.classId !== 'all') {
-    q = query(q, where('currentClassId', '==', filters.classId));
+    students = students.filter((s) => s.currentClassId === filters.classId);
   }
   if (filters?.sectionId && filters.sectionId !== 'all') {
-    q = query(q, where('currentSectionId', '==', filters.sectionId));
+    students = students.filter((s) => s.currentSectionId === filters.sectionId);
   }
-
-  const snap = await getDocs(q);
-  let students = snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Student, 'id'>) }));
 
   if (filters?.search) {
     const term = filters.search.trim().toLowerCase();
