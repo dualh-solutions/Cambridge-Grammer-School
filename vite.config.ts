@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import path from 'node:path';
+
 import react from '@vitejs/plugin-react';
 import { loadEnv, type Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
@@ -70,8 +71,14 @@ function localApiPlugin(): Plugin {
 
 export default defineConfig({
   plugins: [react(), localApiPlugin()],
+  resolve: {
+    alias: {
+      '@shared': path.resolve(__dirname, 'shared'),
+    },
+  },
   test: {
     environment: 'node',
     include: ['**/*.test.ts', '**/*.test.tsx'],
+    exclude: ['tests/**/*.rules.test.ts', 'node_modules', 'dist'],
   },
 });

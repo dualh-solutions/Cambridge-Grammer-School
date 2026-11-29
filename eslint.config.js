@@ -23,7 +23,14 @@ export default tseslint.config(
   },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended, prettierConfig],
-    files: ['api/**/*.ts', 'shared/**/*.ts', 'vite.config.ts'],
+    files: [
+      'api/**/*.ts',
+      'shared/**/*.ts',
+      'scripts/**/*.ts',
+      'tests/**/*.ts',
+      'vite.config.ts',
+      'vitest.rules.config.ts',
+    ],
     languageOptions: {
       ecmaVersion: 2022,
     },

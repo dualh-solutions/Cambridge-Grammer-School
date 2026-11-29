@@ -16,7 +16,11 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
     "noUncheckedSideEffectImports": true,
-    "types": ["vite/client"]
+    "types": ["vite/client"],
+    "paths": {
+      "@shared/*": ["./shared/*"],
+      "@api-lib/*": ["./api/_lib/*"]
+    }
   },
   "include": ["src", "shared"]
 }
