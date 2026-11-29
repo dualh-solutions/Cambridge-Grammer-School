@@ -12,6 +12,7 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
+import { apiPost } from '../../lib/apiClient';
 import { buildSectionId, buildSectionSubjectId, normalizeId } from '@shared/ids';
 import type {
   AcademicSession,
@@ -267,6 +268,15 @@ export async function saveSection(
     },
     { merge: true },
   );
+
+  if (teacherId) {
+    try {
+      await apiPost('/api/teachers/sync', { teacherId, sessionId });
+    } catch {
+      // Non-blocking sync
+    }
+  }
+
   return id;
 }
 
@@ -359,6 +369,18 @@ export async function assignSectionSubject(
     },
     { merge: true },
   );
+
+  if (values.teacherId?.trim()) {
+    try {
+      await apiPost('/api/teachers/sync', {
+        teacherId: values.teacherId.trim(),
+        sessionId: section.sessionId,
+      });
+    } catch {
+      // Non-blocking sync
+    }
+  }
+
   return id;
 }
 

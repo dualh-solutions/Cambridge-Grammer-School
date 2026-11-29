@@ -12,6 +12,9 @@ import { TeacherLayout } from './layouts/TeacherLayout';
 import { StudentLayout } from './layouts/StudentLayout';
 import { ClassesSessionsPage } from '../features/setup/ClassesSessionsPage';
 import { SettingsPage } from '../features/setup/SettingsPage';
+import { TeachersPage } from '../features/people/TeachersPage';
+import { StudentsPage } from '../features/people/StudentsPage';
+import { StudentDetailPage } from '../features/people/StudentDetailPage';
 import {
   AdminDashboard,
   DeactivatedPage,
@@ -72,6 +75,9 @@ function AppRoutes() {
         <Route index element={<AdminDashboard />} />
         <Route path="classes" element={<ClassesSessionsPage />} />
         <Route path="settings" element={<SettingsPage />} />
+        <Route path="teachers" element={<TeachersPage />} />
+        <Route path="students" element={<StudentsPage />} />
+        <Route path="students/:id" element={<StudentDetailPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
 

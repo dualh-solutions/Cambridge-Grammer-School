@@ -18,6 +18,8 @@ import { ConfirmDialog, Modal } from '../../components/ui/Modal';
 import { SkeletonRows } from '../../components/ui/Skeleton';
 import { EmptyState, ErrorState } from '../../components/ui/States';
 import { DEFAULT_GRADING_BANDS } from './setupApi';
+import { getDownloadUrl } from '../people/peopleApi';
+import { useUploadSchoolLogo } from '../people/usePeopleQueries';
 import {
   useDeleteFeeType,
   useFeeTypes,
@@ -125,10 +127,36 @@ function SchoolProfileTab({
     phone: string;
     currency: string;
     dueDay: number;
+    logoKey?: string | null;
   };
   currentSessionName: string | null;
 }) {
   const saveMut = useSaveSchoolSettings();
+  const uploadLogoMut = useUploadSchoolLogo();
+  const [logoUrl, setLogoUrl] = useState<string | null>(null);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+
+  useEffect(() => {
+    if (initial.logoKey) {
+      getDownloadUrl(initial.logoKey)
+        .then((url) => setLogoUrl(url))
+        .catch(() => setLogoUrl(null));
+    } else {
+      setLogoUrl(null);
+    }
+  }, [initial.logoKey]);
+
+  async function handleLogoChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      setUploadingLogo(true);
+      await uploadLogoMut.mutateAsync(file);
+    } finally {
+      setUploadingLogo(false);
+      e.target.value = '';
+    }
+  }
   const {
     register,
     handleSubmit,
@@ -196,11 +224,38 @@ function SchoolProfileTab({
           </Link>
         </div>
 
-        <div className="rounded-lg border border-dashed border-border bg-surface p-5">
+        <div className="rounded-lg border border-border bg-surface p-5">
           <h3 className="text-sm font-semibold text-ink">School Logo</h3>
           <p className="mt-1 text-xs text-ink-muted">
-            Logo upload to private R2 storage will be enabled in Phase 3.
+            Uploaded to private Cloudflare R2 storage and displayed on reports & vouchers.
           </p>
+
+          <div className="mt-4 flex items-center gap-4">
+            {logoUrl ? (
+              <img
+                src={logoUrl}
+                alt="School logo"
+                className="h-16 w-16 object-contain rounded border border-border bg-surface-page p-1"
+              />
+            ) : (
+              <div className="flex h-16 w-16 items-center justify-center rounded border border-border bg-surface-page text-xs text-ink-muted">
+                No Logo
+              </div>
+            )}
+
+            <label className="cursor-pointer">
+              <span className="inline-flex items-center rounded-md border border-border bg-white px-3 py-1.5 text-xs font-medium text-ink hover:bg-surface-page">
+                {uploadingLogo ? 'Uploading...' : initial.logoKey ? 'Change Logo' : 'Upload Logo'}
+              </span>
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                disabled={uploadingLogo}
+                className="hidden"
+                onChange={handleLogoChange}
+              />
+            </label>
+          </div>
         </div>
       </div>
     </div>
