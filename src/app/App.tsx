@@ -15,6 +15,9 @@ import { SettingsPage } from '../features/setup/SettingsPage';
 import { TeachersPage } from '../features/people/TeachersPage';
 import { StudentsPage } from '../features/people/StudentsPage';
 import { StudentDetailPage } from '../features/people/StudentDetailPage';
+import { AdminAttendancePage } from '../features/attendance/AdminAttendancePage';
+import { TeacherAttendancePage } from '../features/attendance/TeacherAttendancePage';
+import { StudentAttendancePage } from '../features/attendance/StudentAttendancePage';
 import {
   AdminDashboard,
   DeactivatedPage,
@@ -78,6 +81,7 @@ function AppRoutes() {
         <Route path="teachers" element={<TeachersPage />} />
         <Route path="students" element={<StudentsPage />} />
         <Route path="students/:id" element={<StudentDetailPage />} />
+        <Route path="attendance" element={<AdminAttendancePage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
 
@@ -91,6 +95,7 @@ function AppRoutes() {
         }
       >
         <Route index element={<TeacherDashboard />} />
+        <Route path="attendance" element={<TeacherAttendancePage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
 
@@ -104,6 +109,7 @@ function AppRoutes() {
         }
       >
         <Route index element={<StudentDashboard />} />
+        <Route path="attendance" element={<StudentAttendancePage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
 

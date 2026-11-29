@@ -5,7 +5,6 @@ import {
   getDoc,
   getDocs,
   limit,
-  orderBy,
   query,
   setDoc,
   where,
@@ -437,8 +436,10 @@ export async function saveGradingSettings(bands: GradingBand[]): Promise<void> {
 
 export async function listFeeTypes(): Promise<FeeType[]> {
   const firestore = requireDb();
-  const snap = await getDocs(query(collection(firestore, 'feeTypes'), orderBy('name', 'asc')));
-  return snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<FeeType, 'id'>) }));
+  const snap = await getDocs(collection(firestore, 'feeTypes'));
+  return snap.docs
+    .map((d) => ({ id: d.id, ...(d.data() as Omit<FeeType, 'id'>) }))
+    .sort((a, b) => a.name.localeCompare(b.name));
 }
 
 export async function saveFeeType(values: FeeTypeFormValues, existingId?: string): Promise<string> {

@@ -100,6 +100,19 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Phase 4: Attendance sheet (staff-only: admin or teacher in that section)
+    match /attendance/{id} {
+      allow read: if isAdmin()
+        || (isTeacher() && resource.data.sectionId in mySections());
+      allow write: if false;
+    }
+
+    // Phase 4: Student monthly attendance copy (admin or owner student)
+    match /studentAttendance/{id} {
+      allow read: if isAdmin() || (isStudent() && resource.data.studentId == myId());
+      allow write: if false;
+    }
+
     // Audit logs: admin read only, server write only.
     match /auditLogs/{id} {
       allow read: if isAdmin();

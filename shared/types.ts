@@ -194,6 +194,40 @@ export interface StudentDocument {
   uploadedAt: unknown;
 }
 
+// ─── Phase 4: Attendance ───────────────────────────────────────────────────────
+
+export type AttendanceStatus = 'P' | 'A' | 'L' | 'LV';
+
+/** Section-day attendance sheet (admin/teacher read) */
+export interface AttendanceDoc {
+  id: string; // {sectionId}_{date}
+  sessionId: string;
+  sectionId: string;
+  date: string; // YYYY-MM-DD
+  markedBy: string; // teacherId
+  submittedAt: unknown;
+  records: Record<string, AttendanceStatus>; // studentId -> status
+  counts: { P: number; A: number; L: number; LV: number };
+  corrected: boolean;
+  correctionReason?: string;
+  correctedBy?: string;
+  correctedAt?: unknown;
+}
+
+/** Per-student monthly attendance copy (student read) */
+export interface StudentAttendanceDoc {
+  id: string; // {sessionId}_{studentId}_{YYYY-MM}
+  sessionId: string;
+  studentId: string;
+  month: string; // YYYY-MM
+  days: Record<string, AttendanceStatus>; // day-of-month ('01'..'31') -> status
+  present: number;
+  absent: number;
+  late: number;
+  leave: number;
+  workingDays: number;
+}
+
 export interface ImportStudentRow {
   admissionNo: string;
   fullName: string;
