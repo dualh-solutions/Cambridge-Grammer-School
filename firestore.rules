@@ -1,0 +1,72 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function ok() {
+      return isSignedIn() && request.auth.token.get('mustChange', false) == false;
+    }
+
+    function role() {
+      return request.auth.token.get('role', '');
+    }
+
+    function isAdmin() {
+      return ok() && (role() == 'admin' || role() == 'superadmin');
+    }
+
+    // Users: signed-in user can read own profile (even during mustChange); admin reads all; no client writes.
+    match /users/{uid} {
+      allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow write: if false;
+    }
+
+    // Counters are strictly server-only; other settings docs are readable by active users and writable by admin.
+    match /settings/counters {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    match /settings/{docId} {
+      allow read: if ok() && docId != 'counters';
+      allow write: if isAdmin() && docId != 'counters';
+    }
+
+    // Setup collections: active signed-in users can read, admins can write.
+    match /{coll}/{id} {
+      allow read: if coll in [
+        'sessions',
+        'classes',
+        'sections',
+        'subjects',
+        'sectionSubjects',
+        'feeTypes',
+        'feeStructures',
+        'exams'
+      ] && ok();
+      allow write: if coll in [
+        'sessions',
+        'classes',
+        'sections',
+        'subjects',
+        'sectionSubjects',
+        'feeTypes',
+        'feeStructures',
+        'exams'
+      ] && isAdmin();
+    }
+
+    // Audit logs: admin read only, server write only.
+    match /auditLogs/{id} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    // Everything else defaults to deny until its phase adds rules.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
