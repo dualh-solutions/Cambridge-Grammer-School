@@ -20,3 +20,13 @@ export function normalizeId(raw: string): string {
 
   return normalized;
 }
+
+/** Deterministic section ID: {sessionId}_{classId}_{normalizedSectionName} */
+export function buildSectionId(sessionId: string, classId: string, sectionName: string): string {
+  return `${normalizeId(sessionId)}_${normalizeId(classId)}_${normalizeId(sectionName)}`;
+}
+
+/** Deterministic sectionSubject ID: {sectionId}_{subjectId} */
+export function buildSectionSubjectId(sectionId: string, subjectId: string): string {
+  return `${sectionId}_${normalizeId(subjectId)}`;
+}
