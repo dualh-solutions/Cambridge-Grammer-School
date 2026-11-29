@@ -10,6 +10,8 @@ import { ToastContainer } from '../components/ui/Toast';
 import { AdminLayout } from './layouts/AdminLayout';
 import { TeacherLayout } from './layouts/TeacherLayout';
 import { StudentLayout } from './layouts/StudentLayout';
+import { ClassesSessionsPage } from '../features/setup/ClassesSessionsPage';
+import { SettingsPage } from '../features/setup/SettingsPage';
 import {
   AdminDashboard,
   DeactivatedPage,
@@ -68,6 +70,8 @@ function AppRoutes() {
         }
       >
         <Route index element={<AdminDashboard />} />
+        <Route path="classes" element={<ClassesSessionsPage />} />
+        <Route path="settings" element={<SettingsPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
 
