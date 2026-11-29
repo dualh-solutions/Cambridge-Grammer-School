@@ -35,14 +35,13 @@ Planning documents live in `docs/`.
 
    Fill in the `VITE_FIREBASE_*` values from your **dev** Firebase project (and server-only variables if testing `/api/*` with `vercel dev`). Never commit `.env.local`.
 
-3. **Run the frontend locally:**
+3. **Run the app locally (frontend + `/api/*`):**
 
    ```bash
    npm run dev
    ```
 
-   Open `http://localhost:5173`.
-   _(Note: Vite alone only serves the React frontend. To run `/api/*` routes locally, use `npx vercel dev` after linking your Vercel project.)_
+   Open `http://localhost:5173`. A dev-only middleware in `vite.config.ts` executes `/api/*.ts` routes locally in Node.js so you can build and test both the frontend and API routes before deploying to Vercel. _(You can also use `npx vercel dev` after linking your Vercel project.)_
 
 4. **Run checks (type-check, lint, format check, tests, build):**
    ```bash
