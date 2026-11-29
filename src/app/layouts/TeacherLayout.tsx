@@ -60,31 +60,66 @@ export function TeacherLayout() {
 
   return (
     <div className="flex min-h-screen flex-col bg-surface-page">
-      {/* Mobile top bar */}
-      <header className="flex h-14 items-center justify-between border-b border-border bg-surface px-4 lg:hidden">
-        <button
-          type="button"
-          onClick={() => setDrawerOpen(true)}
-          aria-label="Open menu"
-          className="rounded p-2 text-ink-muted hover:bg-surface-page"
-        >
-          <svg
-            className="h-5 w-5"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-            aria-hidden="true"
+      {/* Top bar (mobile & desktop) */}
+      <header className="flex h-14 items-center justify-between border-b border-border bg-surface px-4">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setDrawerOpen(true)}
+            aria-label="Open menu"
+            className="rounded p-2 text-ink-muted hover:bg-surface-page lg:hidden"
           >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M4 6h16M4 12h16M4 18h16"
-            />
-          </svg>
-        </button>
-        <span className="text-sm font-semibold text-ink">Teacher Portal</span>
-        <span className="w-9" />
+            <svg
+              className="h-5 w-5"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M4 6h16M4 12h16M4 18h16"
+              />
+            </svg>
+          </button>
+          <span className="text-sm font-semibold text-ink">Teacher Portal</span>
+        </div>
+
+        {/* Desktop links */}
+        <nav className="hidden items-center gap-1 lg:flex" aria-label="Desktop teacher navigation">
+          {teacherBottomNav.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.to === '/teacher'}
+              className={({ isActive }) =>
+                `flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+                  isActive
+                    ? 'bg-primary-soft text-primary'
+                    : 'text-ink-muted hover:bg-surface-page hover:text-ink'
+                }`
+              }
+            >
+              {item.icon}
+              {item.label}
+            </NavLink>
+          ))}
+        </nav>
+
+        <div className="flex items-center gap-3">
+          <span className="hidden text-xs text-ink-muted sm:inline">
+            {user.displayName || 'Teacher'}
+          </span>
+          <button
+            type="button"
+            onClick={handleSignOut}
+            className="rounded border border-border px-2.5 py-1 text-xs font-medium text-ink-muted hover:bg-surface-page hover:text-ink"
+          >
+            Sign out
+          </button>
+        </div>
       </header>
 
       {/* Mobile drawer */}
