@@ -117,3 +117,106 @@ export interface FeeType {
   defaultAmount: number;
   active: boolean;
 }
+
+// ─── Phase 3: People, Enrollment, and Files ────────────────────────────────────
+
+export type StudentStatus = 'active' | 'withdrawn' | 'graduated';
+
+export interface Student {
+  id: string; // normalized admissionNo (e.g. "p-14")
+  admissionNo: string; // display format (e.g. "P-14")
+  uid: string;
+  loginEmail: string;
+  fullName: string;
+  gender: 'M' | 'F' | 'O';
+  dob: string; // YYYY-MM-DD
+  guardianName: string;
+  guardianPhone: string;
+  address: string;
+  familyId: string;
+  photoKey: string | null;
+  admissionDate: string; // YYYY-MM-DD
+  status: StudentStatus;
+  currentSessionId: string | null;
+  currentSectionId: string | null;
+  currentClassId: string | null;
+  createdAt: unknown;
+  createdBy: string;
+}
+
+export type TeacherStatus = 'active' | 'inactive';
+
+export interface Teacher {
+  id: string; // normalized employeeId (e.g. "t-007")
+  employeeId: string; // display format (e.g. "T-007")
+  uid: string;
+  loginEmail: string;
+  fullName: string;
+  phone: string;
+  qualification: string;
+  joiningDate: string; // YYYY-MM-DD
+  status: TeacherStatus;
+  sectionIds: string[]; // all section IDs taught or class teacher of
+  classTeacherOf: string | null; // sectionId if assigned as class teacher
+  createdAt: unknown;
+  createdBy: string;
+}
+
+export type EnrollmentStatus = 'active' | 'promoted' | 'withdrawn' | 'held-back';
+
+export interface Enrollment {
+  id: string; // {sessionId}_{studentId}
+  sessionId: string;
+  studentId: string;
+  admissionNo: string;
+  studentName: string;
+  classId: string;
+  sectionId: string;
+  sectionName: string;
+  rollNo: number | null;
+  electiveSubjectIds: string[];
+  status: EnrollmentStatus;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export type StudentDocType = 'birth-certificate' | 'previous-result' | 'other';
+
+export interface StudentDocument {
+  id: string;
+  studentId: string;
+  type: StudentDocType;
+  name: string;
+  r2Key: string;
+  contentType: string;
+  size: number;
+  uploadedBy: string;
+  uploadedAt: unknown;
+}
+
+export interface ImportStudentRow {
+  admissionNo: string;
+  fullName: string;
+  gender: 'M' | 'F' | 'O';
+  dob?: string;
+  guardianName: string;
+  guardianPhone: string;
+  address?: string;
+  familyId?: string;
+  admissionDate?: string;
+  classId?: string;
+  sectionName?: string;
+  rollNo?: number;
+}
+
+export interface ImportResultRow {
+  rowNumber: number;
+  admissionNo: string;
+  fullName: string;
+  ok: boolean;
+  error?: string;
+  uid?: string;
+  studentId?: string;
+  loginEmail?: string;
+  temporaryPassword?: string;
+}

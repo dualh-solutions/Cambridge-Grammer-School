@@ -17,6 +17,22 @@ service cloud.firestore {
       return ok() && (role() == 'admin' || role() == 'superadmin');
     }
 
+    function isTeacher() {
+      return ok() && role() == 'teacher';
+    }
+
+    function isStudent() {
+      return ok() && role() == 'student';
+    }
+
+    function myId() {
+      return request.auth.token.get('entityId', '');
+    }
+
+    function mySections() {
+      return get(/databases/$(database)/documents/teachers/$(myId())).data.sectionIds;
+    }
+
     // Users: signed-in user can read own profile (even during mustChange); admin reads all; no client writes.
     match /users/{uid} {
       allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin());
@@ -56,6 +72,32 @@ service cloud.firestore {
         'feeStructures',
         'exams'
       ] && isAdmin();
+    }
+
+    // Phase 3: Teachers catalogue: all active users can read; server writes only
+    match /teachers/{id} {
+      allow read: if ok();
+      allow write: if false;
+    }
+
+    // Phase 3: Students: admin, teachers, or the owner student can read; server writes only
+    match /students/{id} {
+      allow read: if isAdmin() || isTeacher() || (isStudent() && myId() == id);
+      allow write: if false;
+    }
+
+    // Phase 3: Enrollments: admin, owner student, or teacher assigned to the section can read; server writes only
+    match /enrollments/{id} {
+      allow read: if isAdmin()
+        || (isStudent() && resource.data.studentId == myId())
+        || (isTeacher() && resource.data.sectionId in mySections());
+      allow write: if false;
+    }
+
+    // Phase 3: Student documents: admin or owner student can read; server writes only
+    match /studentDocuments/{id} {
+      allow read: if isAdmin() || (isStudent() && resource.data.studentId == myId());
+      allow write: if false;
     }
 
     // Audit logs: admin read only, server write only.
