@@ -8,6 +8,7 @@ import { verifyCaller } from '../_lib/auth';
 import { parseBody, requirePost, sendError, sendJson } from '../_lib/http';
 import { buildLoginEmail, normalizeId } from '../_lib/ids';
 import { generateTempPassword } from '../_lib/passwords';
+import { syncTeacherAssignments } from '../_lib/teachers';
 
 const LOGIN_DOMAIN = process.env.LOGIN_EMAIL_DOMAIN || 'cambridge-school.com';
 
@@ -92,6 +93,9 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   });
 
   await batch.commit();
+
+  // Sync any sections or sectionSubjects that already referenced this teacherId
+  await syncTeacherAssignments(teacherId);
 
   await writeAuditLog({
     actorUid: caller.uid,

@@ -247,15 +247,18 @@ export async function saveSection(
   const id = existingId ?? buildSectionId(sessionId, values.classId, values.name);
   const ref = doc(firestore, 'sections', id);
 
-  if (!existingId) {
-    const existing = await getDoc(ref);
-    if (existing.exists()) {
-      throw new Error(`Section "${className}-${values.name}" already exists in this session`);
-    }
+  const existingSnap = await getDoc(ref);
+  if (!existingId && existingSnap.exists()) {
+    throw new Error(`Section "${className}-${values.name}" already exists in this session`);
   }
 
+  const prevTeacherId = existingSnap.exists()
+    ? ((existingSnap.data().classTeacherId as string | null) ?? null)
+    : null;
+
   const trimmedName = values.name.trim();
-  const teacherId = values.classTeacherId?.trim() || null;
+  const rawTeacherId = values.classTeacherId?.trim() || '';
+  const teacherId = rawTeacherId ? normalizeId(rawTeacherId) : null;
 
   await setDoc(
     ref,
@@ -270,9 +273,13 @@ export async function saveSection(
     { merge: true },
   );
 
-  if (teacherId) {
+  const toSync = new Set<string>();
+  if (teacherId) toSync.add(teacherId);
+  if (prevTeacherId) toSync.add(normalizeId(prevTeacherId));
+
+  for (const tid of toSync) {
     try {
-      await apiPost('/api/teachers/sync', { teacherId, sessionId });
+      await apiPost('/api/teachers/sync', { teacherId: tid, sessionId });
     } catch {
       // Non-blocking sync
     }
@@ -359,6 +366,9 @@ export async function assignSectionSubject(
 ): Promise<string> {
   const firestore = requireDb();
   const id = buildSectionSubjectId(section.id, subject.id);
+  const rawTeacherId = values.teacherId?.trim() || '';
+  const teacherId = rawTeacherId ? normalizeId(rawTeacherId) : null;
+
   await setDoc(
     doc(firestore, 'sectionSubjects', id),
     {
@@ -367,16 +377,16 @@ export async function assignSectionSubject(
       classId: section.classId,
       subjectId: subject.id,
       subjectName: subject.name,
-      teacherId: values.teacherId?.trim() || null,
+      teacherId,
       isElective: subject.isElective,
     },
     { merge: true },
   );
 
-  if (values.teacherId?.trim()) {
+  if (teacherId) {
     try {
       await apiPost('/api/teachers/sync', {
-        teacherId: values.teacherId.trim(),
+        teacherId,
         sessionId: section.sessionId,
       });
     } catch {
@@ -389,7 +399,22 @@ export async function assignSectionSubject(
 
 export async function removeSectionSubject(id: string): Promise<void> {
   const firestore = requireDb();
-  await deleteDoc(doc(firestore, 'sectionSubjects', id));
+  const ref = doc(firestore, 'sectionSubjects', id);
+  const snap = await getDoc(ref);
+  const data = snap.exists()
+    ? (snap.data() as { teacherId?: string | null; sessionId?: string })
+    : null;
+  await deleteDoc(ref);
+  if (data?.teacherId && data?.sessionId) {
+    try {
+      await apiPost('/api/teachers/sync', {
+        teacherId: normalizeId(data.teacherId),
+        sessionId: data.sessionId,
+      });
+    } catch {
+      // Non-blocking sync
+    }
+  }
 }
 
 // ─── Settings: School & Grading ───────────────────────────────────────────────

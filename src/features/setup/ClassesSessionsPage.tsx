@@ -13,7 +13,9 @@ import {
   type SessionFormValues,
   type SubjectFormValues,
 } from '@shared/schemas/setup';
-import type { AcademicSession, SchoolClass, Section, Subject } from '@shared/types';
+import type { AcademicSession, SchoolClass, Section, Subject, Teacher } from '@shared/types';
+import { normalizeId } from '@shared/ids';
+import { useTeachers } from '../people/usePeopleQueries';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
@@ -49,10 +51,14 @@ export function ClassesSessionsPage() {
   const sessionsQuery = useSessions();
   const classesQuery = useClasses();
   const subjectsQuery = useSubjects();
+  const teachersQuery = useTeachers();
 
   const sessions = useMemo(() => sessionsQuery.data ?? [], [sessionsQuery.data]);
   const classes = useMemo(() => classesQuery.data ?? [], [classesQuery.data]);
   const subjects = useMemo(() => subjectsQuery.data ?? [], [subjectsQuery.data]);
+  const teachers = useMemo(() => teachersQuery.data ?? [], [teachersQuery.data]);
+  const activeTeachers = useMemo(() => teachers.filter((t) => t.status === 'active'), [teachers]);
+  const teacherMap = useMemo(() => new Map(teachers.map((t) => [t.id, t])), [teachers]);
 
   // Default selectedSessionId to the current session (or first available)
   useEffect(() => {
@@ -275,7 +281,7 @@ export function ClassesSessionsPage() {
                       <tr>
                         <th className="px-4 py-3">Section</th>
                         <th className="px-4 py-3">Class</th>
-                        <th className="px-4 py-3">Class Teacher ID</th>
+                        <th className="px-4 py-3">Class Teacher</th>
                         <th className="px-4 py-3">Capacity</th>
                         <th className="px-4 py-3">Subjects</th>
                         <th className="px-4 py-3 text-right">Actions</th>
@@ -290,8 +296,15 @@ export function ClassesSessionsPage() {
                             <td className="px-4 py-3 text-ink-muted">
                               {classMap.get(sec.classId)?.name ?? sec.classId}
                             </td>
-                            <td className="px-4 py-3 font-mono text-xs text-ink-muted">
-                              {sec.classTeacherId ?? '—'}
+                            <td className="px-4 py-3 text-ink">
+                              {sec.classTeacherId
+                                ? (() => {
+                                    const t = teacherMap.get(normalizeId(sec.classTeacherId));
+                                    return t
+                                      ? `${t.fullName} (${t.employeeId})`
+                                      : sec.classTeacherId;
+                                  })()
+                                : '—'}
                             </td>
                             <td className="px-4 py-3 text-ink">{sec.capacity}</td>
                             <td className="px-4 py-3">
@@ -625,6 +638,7 @@ export function ClassesSessionsPage() {
           editing={sectionModal.editing}
           sessionId={currentSession.id}
           classes={classes}
+          teachers={activeTeachers}
           onClose={() => setSectionModal({ open: false })}
         />
       )}
@@ -639,6 +653,8 @@ export function ClassesSessionsPage() {
         <SectionSubjectsModal
           section={assignModalSection}
           subjects={subjects}
+          teachers={activeTeachers}
+          teacherMap={teacherMap}
           assigned={subjectsBySection.get(assignModalSection.id) ?? []}
           onClose={() => setAssignModalSection(null)}
         />
@@ -832,12 +848,14 @@ function SectionModal({
   editing,
   sessionId,
   classes,
+  teachers,
   onClose,
 }: {
   open: boolean;
   editing?: Section;
   sessionId: string;
   classes: SchoolClass[];
+  teachers: Teacher[];
   onClose: () => void;
 }) {
   const saveMut = useSaveSection(sessionId);
@@ -863,7 +881,7 @@ function SectionModal({
           ? {
               classId: editing.classId,
               name: editing.name,
-              classTeacherId: editing.classTeacherId ?? '',
+              classTeacherId: editing.classTeacherId ? normalizeId(editing.classTeacherId) : '',
               capacity: editing.capacity,
             }
           : {
@@ -921,13 +939,38 @@ function SectionModal({
           {...register('name')}
         />
 
-        <Input
-          label="Class Teacher Employee ID (optional)"
-          placeholder="t-007"
-          hint="Teacher picker will be linked in Phase 3"
-          error={errors.classTeacherId?.message}
-          {...register('classTeacherId')}
-        />
+        <div>
+          <label
+            htmlFor="section-class-teacher"
+            className="mb-1 block text-sm font-medium text-ink"
+          >
+            Class Teacher (optional)
+          </label>
+          <select
+            id="section-class-teacher"
+            className="block w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-ink"
+            {...register('classTeacherId')}
+          >
+            <option value="">— No class teacher —</option>
+            {editing?.classTeacherId &&
+              !teachers.some((t) => t.id === normalizeId(editing.classTeacherId!)) && (
+                <option value={normalizeId(editing.classTeacherId)}>
+                  {editing.classTeacherId} (unmatched ID)
+                </option>
+              )}
+            {teachers.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.fullName} ({t.employeeId})
+              </option>
+            ))}
+          </select>
+          <p className="mt-1 text-xs text-ink-muted">
+            The selected teacher can mark daily attendance for this section.
+          </p>
+          {errors.classTeacherId && (
+            <p className="mt-1 text-xs text-status-danger">{errors.classTeacherId.message}</p>
+          )}
+        </div>
 
         <Input
           label="Capacity"
@@ -1021,11 +1064,15 @@ function SubjectModal({
 function SectionSubjectsModal({
   section,
   subjects,
+  teachers,
+  teacherMap,
   assigned,
   onClose,
 }: {
   section: Section;
   subjects: Subject[];
+  teachers: Teacher[];
+  teacherMap: Map<string, Teacher>;
   assigned: Array<{
     id: string;
     subjectId: string;
@@ -1076,8 +1123,12 @@ function SectionSubjectsModal({
                     <span className="ml-2 text-xs text-status-warning">(Elective)</span>
                   )}
                   {item.teacherId && (
-                    <span className="ml-2 font-mono text-xs text-ink-muted">
-                      · {item.teacherId}
+                    <span className="ml-2 text-xs text-ink-muted">
+                      ·{' '}
+                      {(() => {
+                        const t = teacherMap.get(normalizeId(item.teacherId));
+                        return t ? `${t.fullName} (${t.employeeId})` : item.teacherId;
+                      })()}
                     </span>
                   )}
                 </div>
@@ -1112,11 +1163,26 @@ function SectionSubjectsModal({
                 <p className="mt-1 text-xs text-status-danger">{errors.subjectId.message}</p>
               )}
             </div>
-            <Input
-              label="Teacher Employee ID (optional)"
-              placeholder="t-007"
-              {...register('teacherId')}
-            />
+            <div>
+              <label
+                htmlFor="assign-subject-teacher"
+                className="mb-1 block text-xs font-medium text-ink-muted"
+              >
+                Subject Teacher (optional)
+              </label>
+              <select
+                id="assign-subject-teacher"
+                className="block w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-ink"
+                {...register('teacherId')}
+              >
+                <option value="">— Unassigned —</option>
+                {teachers.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.fullName} ({t.employeeId})
+                  </option>
+                ))}
+              </select>
+            </div>
             <Button type="submit" size="sm" loading={assignMut.isPending} className="w-full">
               Assign to Section
             </Button>
