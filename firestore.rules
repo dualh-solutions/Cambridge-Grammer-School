@@ -30,7 +30,7 @@ service cloud.firestore {
     }
 
     function mySections() {
-      return get(/databases/$(database)/documents/teachers/$(myId())).data.sectionIds;
+      return get(/databases/$(database)/documents/teachers/$(myId())).data.get('sectionIds', []);
     }
 
     // Users: signed-in user can read own profile (even during mustChange); admin reads all; no client writes.
@@ -102,14 +102,19 @@ service cloud.firestore {
 
     // Phase 4: Attendance sheet (staff-only: admin or teacher in that section)
     match /attendance/{id} {
-      allow read: if isAdmin()
+      allow get: if isAdmin()
+        || (isTeacher() && (resource == null || resource.data.sectionId in mySections()));
+      allow list: if isAdmin()
         || (isTeacher() && resource.data.sectionId in mySections());
       allow write: if false;
     }
 
     // Phase 4: Student monthly attendance copy (admin or owner student)
     match /studentAttendance/{id} {
-      allow read: if isAdmin() || (isStudent() && resource.data.studentId == myId());
+      allow get: if isAdmin()
+        || (isStudent() && (resource == null || resource.data.studentId == myId()));
+      allow list: if isAdmin()
+        || (isStudent() && resource.data.studentId == myId());
       allow write: if false;
     }
 

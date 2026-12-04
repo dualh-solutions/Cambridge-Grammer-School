@@ -10,13 +10,16 @@
  * - If already submitted: shows read-only view with option for admin to correct
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { doc, getDoc } from 'firebase/firestore';
+import { db } from '../../lib/firebase';
 import { useAuth } from '../auth/useAuth';
 import { useSchoolSettings } from '../setup/useSetupQueries';
 import { useAttendanceSheet, useSectionRoster, useSubmitAttendance } from './useAttendanceQueries';
 import { SkeletonRows } from '../../components/ui/Skeleton';
 import { EmptyState, ErrorState } from '../../components/ui/States';
 import { Badge } from '../../components/ui/Badge';
-import type { AttendanceStatus } from '@shared/types';
+import type { AttendanceStatus, Teacher } from '@shared/types';
 
 const STATUS_LABELS: Record<AttendanceStatus, string> = {
   P: 'Present',
@@ -56,7 +59,9 @@ export function TeacherAttendancePage() {
   const sessionId = schoolQuery.data?.currentSessionId ?? '';
 
   // Fetch the teacher's own document to get their classTeacherOf section
-  const { data: teacherDoc, isLoading: teacherLoading } = useTeacherSelf(user?.entityId ?? '');
+  const teacherQuery = useTeacherSelf(user?.entityId ?? '');
+  const teacherDoc = teacherQuery.data;
+  const teacherLoading = teacherQuery.isLoading;
 
   useEffect(() => {
     if (teacherDoc?.classTeacherOf) {
@@ -70,25 +75,23 @@ export function TeacherAttendancePage() {
 
   const roster = useMemo(() => rosterQuery.data ?? [], [rosterQuery.data]);
 
-  // Initialize records: when roster loads, default everyone to Present
+  // Reset local records whenever date or loaded sheet/roster changes
   useEffect(() => {
-    if (roster.length > 0) {
-      setRecords((prev) => {
-        const next: Record<string, AttendanceStatus> = {};
-        for (const e of roster) {
-          next[e.studentId] = prev[e.studentId] ?? 'P';
-        }
-        return next;
-      });
-    }
-  }, [roster]);
-
-  // When an existing sheet is loaded (already submitted), populate from it
-  useEffect(() => {
+    setSubmitted(false);
     if (sheetQuery.data) {
       setRecords(sheetQuery.data.records);
+      return;
     }
-  }, [sheetQuery.data]);
+    if (roster.length > 0) {
+      const next: Record<string, AttendanceStatus> = {};
+      for (const e of roster) {
+        next[e.studentId] = 'P';
+      }
+      setRecords(next);
+    } else {
+      setRecords({});
+    }
+  }, [date, roster, sheetQuery.data]);
 
   const isAlreadySubmitted = Boolean(sheetQuery.data);
   const isToday = date === todayISO();
@@ -119,13 +122,27 @@ export function TeacherAttendancePage() {
     setSubmitted(true);
   }
 
-  // Loading states
+  // Loading & error states
   if (teacherLoading || schoolQuery.isLoading) {
     return (
       <div className="space-y-4">
         <div className="h-8 w-48 rounded bg-border/60" />
         <SkeletonRows rows={6} />
       </div>
+    );
+  }
+
+  if (teacherQuery.isError || schoolQuery.isError) {
+    const err = teacherQuery.error ?? schoolQuery.error;
+    return (
+      <ErrorState
+        message="Could not load teacher profile or school session."
+        code={err instanceof Error ? err.message : undefined}
+        onRetry={() => {
+          void teacherQuery.refetch();
+          void schoolQuery.refetch();
+        }}
+      />
     );
   }
 
@@ -151,12 +168,16 @@ export function TeacherAttendancePage() {
     return <SkeletonRows rows={8} />;
   }
 
-  if (rosterQuery.isError) {
+  if (rosterQuery.isError || sheetQuery.isError) {
+    const err = rosterQuery.error ?? sheetQuery.error;
     return (
       <ErrorState
-        message="Could not load class roster."
-        code={rosterQuery.error instanceof Error ? rosterQuery.error.message : undefined}
-        onRetry={() => void rosterQuery.refetch()}
+        message="Could not load class attendance data."
+        code={err instanceof Error ? err.message : undefined}
+        onRetry={() => {
+          void rosterQuery.refetch();
+          void sheetQuery.refetch();
+        }}
       />
     );
   }
@@ -328,11 +349,6 @@ export function TeacherAttendancePage() {
 }
 
 // ─── Helper hook: fetch the teacher's own Firestore doc ───────────────────────
-import type { Teacher } from '@shared/types';
-import { doc, getDoc } from 'firebase/firestore';
-import { db } from '../../lib/firebase';
-import { useQuery } from '@tanstack/react-query';
-
 function useTeacherSelf(teacherId: string) {
   return useQuery({
     queryKey: ['teacher', 'self', teacherId],

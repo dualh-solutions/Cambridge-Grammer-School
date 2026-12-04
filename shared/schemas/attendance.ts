@@ -14,7 +14,7 @@ export const submitAttendanceSchema = z.object({
     .regex(/^\d{4}-\d{2}-\d{2}$/, 'date must be YYYY-MM-DD format')
     .min(1, 'date is required'),
   records: z
-    .record(z.enum(ATTENDANCE_STATUSES))
+    .record(z.string().min(1), z.enum(ATTENDANCE_STATUSES))
     .refine((r) => Object.keys(r).length > 0, 'records must not be empty'),
 });
 export type SubmitAttendanceInput = z.infer<typeof submitAttendanceSchema>;
@@ -25,7 +25,7 @@ export const correctAttendanceSchema = z.object({
   sectionId: z.string().min(1, 'sectionId is required'),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'date must be YYYY-MM-DD format'),
   changes: z
-    .record(z.enum(ATTENDANCE_STATUSES))
+    .record(z.string().min(1), z.enum(ATTENDANCE_STATUSES))
     .refine((r) => Object.keys(r).length > 0, 'changes must not be empty'),
   reason: z.string().min(5, 'A reason of at least 5 characters is required'),
 });

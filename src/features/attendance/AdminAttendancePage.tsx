@@ -86,6 +86,20 @@ export function AdminAttendancePage() {
     return <SkeletonRows rows={6} />;
   }
 
+  if (sessionsQuery.isError || classesQuery.isError) {
+    const err = sessionsQuery.error ?? classesQuery.error;
+    return (
+      <ErrorState
+        message="Could not load sessions or classes."
+        code={err instanceof Error ? err.message : undefined}
+        onRetry={() => {
+          void sessionsQuery.refetch();
+          void classesQuery.refetch();
+        }}
+      />
+    );
+  }
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -158,10 +172,18 @@ export function AdminAttendancePage() {
       )}
 
       {/* Error */}
-      {selectedSectionId && sheetQuery.isError && (
+      {selectedSectionId && (sheetQuery.isError || rosterQuery.isError) && (
         <ErrorState
           message="Could not load attendance sheet."
-          onRetry={() => void sheetQuery.refetch()}
+          code={
+            (sheetQuery.error ?? rosterQuery.error) instanceof Error
+              ? (sheetQuery.error ?? rosterQuery.error)!.message
+              : undefined
+          }
+          onRetry={() => {
+            void sheetQuery.refetch();
+            void rosterQuery.refetch();
+          }}
         />
       )}
 

@@ -13,7 +13,7 @@
 import { FieldValue } from 'firebase-admin/firestore';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { AttendanceStatus } from '../../shared/schemas/attendance';
-import { ATTENDANCE_STATUSES, submitAttendanceSchema } from '../../shared/schemas/attendance';
+import { submitAttendanceSchema } from '../../shared/schemas/attendance';
 import { getAdminDb } from '../_lib/admin';
 import { writeAuditLog } from '../_lib/audit';
 import { verifyCaller } from '../_lib/auth';
@@ -72,22 +72,17 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   const section = sectionDoc.data()!;
   const sessionId: string = section.sessionId;
 
-  // 4. Check for existing submission (CONFLICT guard)
+  // 4. Check for existing submission (CONFLICT guard: once submitted, only admin may correct)
   const attendanceId = `${body.sectionId}_${body.date}`;
   const existingDoc = await db.collection('attendance').doc(attendanceId).get();
-  if (existingDoc.exists && !existingDoc.data()?.corrected) {
-    // Allow idempotent re-submit only if it was already corrected by admin
-    // Otherwise, it is a conflict.
-    const existing = existingDoc.data()!;
-    if (!existing.corrected) {
-      sendError(
-        res,
-        409,
-        'CONFLICT',
-        `Attendance for ${body.date} has already been submitted for this section. Contact admin for corrections.`,
-      );
-      return;
-    }
+  if (existingDoc.exists) {
+    sendError(
+      res,
+      409,
+      'CONFLICT',
+      `Attendance for ${body.date} has already been submitted for this section. Contact admin for corrections.`,
+    );
+    return;
   }
 
   // 5. Validate that all students in `records` are enrolled in this section
@@ -97,6 +92,11 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     .where('sessionId', '==', sessionId)
     .where('status', '==', 'active')
     .get();
+
+  if (enrollmentsSnap.empty) {
+    sendError(res, 400, 'VALIDATION', 'No active students enrolled in this section');
+    return;
+  }
 
   const enrolledStudentIds = new Set(enrollmentsSnap.docs.map((d) => d.data().studentId as string));
 
@@ -158,10 +158,6 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     // at step 4, increments are safe here.
 
     const daysUpdate: Record<string, AttendanceStatus> = { [dayOfMonth]: status };
-    const statusIncrements: Partial<Record<string, number>> = {};
-    for (const s of ATTENDANCE_STATUSES) {
-      statusIncrements[s.toLowerCase() === 'lv' ? 'leave' : s.toLowerCase()] = status === s ? 1 : 0;
-    }
 
     // present, absent, late, leave, workingDays
     batch.set(

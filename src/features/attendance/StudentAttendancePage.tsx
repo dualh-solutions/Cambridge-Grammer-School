@@ -93,11 +93,16 @@ export function StudentAttendancePage() {
     return <SkeletonRows rows={8} />;
   }
 
-  if (attendanceQuery.isError) {
+  if (schoolQuery.isError || attendanceQuery.isError) {
+    const err = schoolQuery.error ?? attendanceQuery.error;
     return (
       <ErrorState
         message="Could not load attendance records."
-        onRetry={() => void attendanceQuery.refetch()}
+        code={err instanceof Error ? err.message : undefined}
+        onRetry={() => {
+          void schoolQuery.refetch();
+          void attendanceQuery.refetch();
+        }}
       />
     );
   }
