@@ -118,6 +118,33 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Phase 5: Fee profiles (discounts) — admin or owner student read, server writes only
+    match /feeProfiles/{id} {
+      allow get: if isAdmin()
+        || (isStudent() && (resource == null || resource.data.studentId == myId()));
+      allow list: if isAdmin()
+        || (isStudent() && resource.data.studentId == myId());
+      allow write: if false;
+    }
+
+    // Phase 5: Invoices (vouchers) — admin or owner student read, server writes only
+    match /invoices/{id} {
+      allow get: if isAdmin()
+        || (isStudent() && (resource == null || resource.data.studentId == myId()));
+      allow list: if isAdmin()
+        || (isStudent() && resource.data.studentId == myId());
+      allow write: if false;
+    }
+
+    // Phase 5: Payments (append-only ledger) — admin or owner student read, server writes only
+    match /payments/{id} {
+      allow get: if isAdmin()
+        || (isStudent() && (resource == null || resource.data.studentId == myId()));
+      allow list: if isAdmin()
+        || (isStudent() && resource.data.studentId == myId());
+      allow write: if false;
+    }
+
     // Audit logs: admin read only, server write only.
     match /auditLogs/{id} {
       allow read: if isAdmin();

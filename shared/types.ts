@@ -254,3 +254,96 @@ export interface ImportResultRow {
   loginEmail?: string;
   temporaryPassword?: string;
 }
+
+// ─── Phase 5: Fees ─────────────────────────────────────────────────────────────
+
+export interface FeeStructureItem {
+  feeTypeId: string;
+  name: string;
+  amount: number; // integer PKR
+  frequency: FeeFrequency;
+  billMonth?: string; // YYYY-MM (for yearly/one-time items)
+}
+
+export interface FeeStructure {
+  id: string; // {sessionId}_{classId}
+  sessionId: string;
+  classId: string;
+  tuitionMonthly: number; // integer PKR
+  items: FeeStructureItem[];
+}
+
+export type DiscountKind = 'sibling' | 'staff-child' | 'custom';
+export type DiscountMode = 'percent' | 'fixed';
+
+export interface FeeDiscount {
+  id: string;
+  kind: DiscountKind;
+  mode: DiscountMode;
+  value: number;
+  appliesTo: 'tuition' | 'all';
+  reason: string;
+}
+
+export interface FeeProfile {
+  id: string; // {sessionId}_{studentId}
+  sessionId: string;
+  studentId: string;
+  familyId: string;
+  discounts: FeeDiscount[];
+}
+
+export type InvoiceLineKind = 'tuition' | 'charge' | 'discount' | 'fine' | 'adjustment';
+export type InvoiceStatus = 'unpaid' | 'partial' | 'paid' | 'void';
+
+export interface InvoiceLine {
+  id: string;
+  kind: InvoiceLineKind;
+  label: string;
+  amount: number; // integer PKR (negative for discounts)
+  waived?: boolean;
+  waiveReason?: string;
+  waivedBy?: string;
+}
+
+export interface Invoice {
+  id: string; // {sessionId}_{studentId}_{YYYY-MM}
+  sessionId: string;
+  studentId: string;
+  studentName: string;
+  admissionNo?: string;
+  classId?: string;
+  sectionId?: string;
+  sectionName: string;
+  familyId?: string;
+  month: string; // YYYY-MM
+  type: 'monthly';
+  voucherNo: string; // e.g. V-000001
+  dueDate: string; // YYYY-MM-DD
+  lines: InvoiceLine[];
+  total: number; // integer PKR
+  paidTotal: number; // integer PKR
+  balance: number; // integer PKR
+  status: InvoiceStatus;
+  createdAt?: unknown;
+  createdBy?: string;
+}
+
+export type PaymentMethod = 'cash' | 'bank';
+export type PaymentType = 'payment' | 'reversal';
+
+export interface PaymentRecord {
+  id: string;
+  invoiceId: string;
+  studentId: string;
+  sessionId: string;
+  type: PaymentType;
+  amount: number; // positive integer for payment, negative integer for reversal
+  method: PaymentMethod;
+  receiptNo: string; // e.g. R-000001
+  idempotencyKey?: string;
+  receivedAt: unknown;
+  receivedBy: string;
+  note: string;
+  reversalOf: string | null;
+}
