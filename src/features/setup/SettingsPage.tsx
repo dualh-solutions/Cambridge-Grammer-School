@@ -11,8 +11,11 @@ import {
   type SchoolSettingsFormValues,
 } from '@shared/schemas/setup';
 import type { FeeType } from '@shared/types';
+import { ArrowRight, Award, Building2, Plus, Receipt, RotateCcw, Upload } from 'lucide-react';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
+import { Card, CardBody, CardHeader, Money, PageHeader } from '../../components/ui/Card';
+import { TableWrapper, Tabs, TBody, TD, TH, THead, TR } from '../../components/ui/DataTable';
 import { Input } from '../../components/ui/Input';
 import { ConfirmDialog, Modal } from '../../components/ui/Modal';
 import { SkeletonRows } from '../../components/ui/Skeleton';
@@ -67,41 +70,20 @@ export function SettingsPage() {
 
   const currentSession = (sessionsQuery.data ?? []).find((s) => s.isCurrent);
 
-  const tabs: Array<{ id: SettingsTab; label: string }> = [
-    { id: 'profile', label: 'School Profile' },
-    { id: 'grading', label: 'Grading Bands' },
-    { id: 'fees', label: 'Fee Types' },
+  const tabs: Array<{ id: SettingsTab; label: string; icon: React.ReactNode }> = [
+    { id: 'profile', label: 'School profile', icon: <Building2 className="h-4 w-4" /> },
+    { id: 'grading', label: 'Grading bands', icon: <Award className="h-4 w-4" /> },
+    { id: 'fees', label: 'Fee types', icon: <Receipt className="h-4 w-4" /> },
   ];
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-xl font-semibold text-ink">School Settings</h1>
-        <p className="mt-1 text-sm text-ink-muted">
-          Manage school details, Cambridge grading bands, and fee types.
-        </p>
-      </div>
+      <PageHeader
+        title="School settings"
+        description="Manage school details, Cambridge grading bands, and fee types."
+      />
 
-      {/* Tabs */}
-      <div className="border-b border-border">
-        <nav className="-mb-px flex gap-4 overflow-x-auto" aria-label="Settings tabs">
-          {tabs.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setTab(t.id)}
-              className={[
-                'whitespace-nowrap border-b-2 px-1 py-2.5 text-sm font-medium transition-colors',
-                tab === t.id
-                  ? 'border-primary text-primary'
-                  : 'border-transparent text-ink-muted hover:border-border hover:text-ink',
-              ].join(' ')}
-            >
-              {t.label}
-            </button>
-          ))}
-        </nav>
-      </div>
+      <Tabs tabs={tabs} active={tab} onChange={setTab} aria-label="Settings tabs" />
 
       {tab === 'profile' && schoolQuery.data && (
         <SchoolProfileTab
@@ -175,90 +157,104 @@ function SchoolProfileTab({
 
   return (
     <div className="grid gap-6 lg:grid-cols-3">
-      <form
-        onSubmit={handleSubmit((v) => saveMut.mutate(v))}
-        className="space-y-4 rounded-lg border border-border bg-surface p-6 lg:col-span-2"
-      >
-        <h2 className="text-base font-semibold text-ink">School Details</h2>
-        <Input label="School Name" required error={errors.name?.message} {...register('name')} />
-        <Input label="Address" error={errors.address?.message} {...register('address')} />
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Input label="Phone" error={errors.phone?.message} {...register('phone')} />
-          <Input
-            label="Currency"
-            required
-            error={errors.currency?.message}
-            {...register('currency')}
-          />
-          <Input
-            label="Default Fee Due Day"
-            type="number"
-            required
-            hint="Day of month (1–28)"
-            error={errors.dueDay?.message}
-            {...register('dueDay', { valueAsNumber: true })}
-          />
-        </div>
-        <div className="flex justify-end pt-2">
-          <Button type="submit" loading={saveMut.isPending}>
-            Save Profile
-          </Button>
-        </div>
-      </form>
+      <Card className="lg:col-span-2">
+        <CardHeader
+          title="School details"
+          description="Shown on vouchers, receipts, and report cards."
+        />
+        <CardBody>
+          <form onSubmit={handleSubmit((v) => saveMut.mutate(v))} className="space-y-4">
+            <Input
+              label="School name"
+              required
+              error={errors.name?.message}
+              {...register('name')}
+            />
+            <Input label="Address" error={errors.address?.message} {...register('address')} />
+            <div className="grid gap-4 sm:grid-cols-3">
+              <Input label="Phone" error={errors.phone?.message} {...register('phone')} />
+              <Input
+                label="Currency"
+                required
+                error={errors.currency?.message}
+                {...register('currency')}
+              />
+              <Input
+                label="Default fee due day"
+                type="number"
+                required
+                hint="Day of month (1–28)"
+                error={errors.dueDay?.message}
+                {...register('dueDay', { valueAsNumber: true })}
+              />
+            </div>
+            <div className="flex justify-end pt-2">
+              <Button type="submit" loading={saveMut.isPending}>
+                Save profile
+              </Button>
+            </div>
+          </form>
+        </CardBody>
+      </Card>
 
       <div className="space-y-4">
-        <div className="rounded-lg border border-border bg-surface p-5">
-          <h3 className="text-sm font-semibold text-ink">Active Academic Session</h3>
-          <p className="mt-2 text-sm text-ink-muted">
-            {currentSessionName ? (
-              <>
-                Current session: <strong className="text-ink">{currentSessionName}</strong>
-              </>
-            ) : (
-              'No current session selected yet.'
-            )}
-          </p>
-          <Link
-            to="/admin/classes"
-            className="mt-3 inline-block text-xs font-medium text-primary hover:underline"
-          >
-            Manage sessions →
-          </Link>
-        </div>
+        <Card>
+          <CardHeader title="Active academic session" />
+          <CardBody>
+            <p className="text-sm text-ink-muted">
+              {currentSessionName ? (
+                <>
+                  Current session: <strong className="text-ink">{currentSessionName}</strong>
+                </>
+              ) : (
+                'No current session selected yet.'
+              )}
+            </p>
+            <Link
+              to="/admin/classes"
+              className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+            >
+              Manage sessions
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </CardBody>
+        </Card>
 
-        <div className="rounded-lg border border-border bg-surface p-5">
-          <h3 className="text-sm font-semibold text-ink">School Logo</h3>
-          <p className="mt-1 text-xs text-ink-muted">
-            Uploaded to private Cloudflare R2 storage and displayed on reports & vouchers.
-          </p>
+        <Card>
+          <CardHeader
+            title="School logo"
+            description="Uploaded to private Cloudflare R2 storage and displayed on reports & vouchers."
+          />
+          <CardBody>
+            <div className="flex items-center gap-4">
+              {logoUrl ? (
+                <img
+                  src={logoUrl}
+                  alt="School logo"
+                  className="h-16 w-16 rounded-lg border border-border bg-surface-page object-contain p-1"
+                />
+              ) : (
+                <div className="flex h-16 w-16 items-center justify-center rounded-lg border border-border bg-surface-page text-xs text-ink-muted">
+                  No logo
+                </div>
+              )}
 
-          <div className="mt-4 flex items-center gap-4">
-            {logoUrl ? (
-              <img
-                src={logoUrl}
-                alt="School logo"
-                className="h-16 w-16 object-contain rounded border border-border bg-surface-page p-1"
-              />
-            ) : (
-              <div className="flex h-16 w-16 items-center justify-center rounded border border-border bg-surface-page text-xs text-ink-muted">
-                No Logo
-              </div>
-            )}
-
-            <label className="cursor-pointer">
-              <span className="inline-flex items-center rounded-md border border-border bg-white px-3 py-1.5 text-xs font-medium text-ink hover:bg-surface-page">
-                {uploadingLogo ? 'Uploading...' : initial.logoKey ? 'Change Logo' : 'Upload Logo'}
-              </span>
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                disabled={uploadingLogo}
-                className="hidden"
-                onChange={handleLogoChange}
-              />
-            </label>
-          </div>
-        </div>
+              <label className="cursor-pointer">
+                <span className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-surface px-3 text-xs font-medium text-ink transition-colors hover:bg-surface-page">
+                  <Upload className="h-3.5 w-3.5" />
+                  {uploadingLogo ? 'Uploading...' : initial.logoKey ? 'Change logo' : 'Upload logo'}
+                </span>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  disabled={uploadingLogo}
+                  className="hidden"
+                  onChange={handleLogoChange}
+                />
+              </label>
+            </div>
+          </CardBody>
+        </Card>
       </div>
     </div>
   );
@@ -293,98 +289,98 @@ function GradingBandsTab({
   }, [sortedInitial, reset]);
 
   return (
-    <form
-      onSubmit={handleSubmit((v) => saveMut.mutate(v.bands))}
-      className="max-w-xl space-y-4 rounded-lg border border-border bg-surface p-6"
-    >
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-base font-semibold text-ink">Cambridge Grading Bands</h2>
-          <p className="text-xs text-ink-muted">
-            Minimum percentage required for each letter grade (must include a 0% band).
-          </p>
-        </div>
-        <Button
-          type="button"
-          variant="secondary"
-          size="sm"
-          onClick={() => reset({ bands: DEFAULT_GRADING_BANDS })}
-        >
-          Reset defaults
-        </Button>
-      </div>
-
-      <div className="space-y-2">
-        <div className="flex gap-3 text-xs font-medium text-ink-muted">
-          <span className="w-32">Min %</span>
-          <span className="flex-1">Grade Label</span>
-          <span className="w-12" />
-        </div>
-        {fields.map((field, index) => (
-          <div key={field.id} className="flex items-start gap-3">
-            <div className="w-32">
-              <input
-                type="number"
-                aria-label={`Band ${index + 1} minimum percentage`}
-                className="block w-full rounded-md border border-border px-3 py-2 text-sm text-ink focus:outline focus:outline-2 focus:outline-offset-1 focus:outline-primary"
-                {...register(`bands.${index}.min`, { valueAsNumber: true })}
-              />
-              {errors.bands?.[index]?.min?.message && (
-                <p className="mt-1 text-xs text-status-danger">
-                  {errors.bands[index]?.min?.message}
-                </p>
-              )}
+    <Card className="max-w-xl">
+      <CardHeader
+        title="Cambridge grading bands"
+        description="Minimum percentage required for each letter grade (must include a 0% band)."
+        actions={
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => reset({ bands: DEFAULT_GRADING_BANDS })}
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            Reset defaults
+          </Button>
+        }
+      />
+      <CardBody>
+        <form onSubmit={handleSubmit((v) => saveMut.mutate(v.bands))} className="space-y-4">
+          <div className="space-y-2">
+            <div className="flex gap-3 text-xs font-medium text-ink-muted">
+              <span className="w-32">Min %</span>
+              <span className="flex-1">Grade Label</span>
+              <span className="w-12" />
             </div>
-            <div className="flex-1">
-              <input
-                type="text"
-                aria-label={`Band ${index + 1} grade label`}
-                className="block w-full rounded-md border border-border px-3 py-2 text-sm text-ink focus:outline focus:outline-2 focus:outline-offset-1 focus:outline-primary"
-                {...register(`bands.${index}.grade`)}
-              />
-              {errors.bands?.[index]?.grade?.message && (
-                <p className="mt-1 text-xs text-status-danger">
-                  {errors.bands[index]?.grade?.message}
-                </p>
-              )}
-            </div>
-            <button
-              type="button"
-              onClick={() => remove(index)}
-              disabled={fields.length <= 1}
-              className="mt-2.5 w-12 text-xs text-status-danger hover:underline disabled:opacity-40"
-            >
-              Remove
-            </button>
+            {fields.map((field, index) => (
+              <div key={field.id} className="flex items-start gap-3">
+                <div className="w-32">
+                  <input
+                    type="number"
+                    aria-label={`Band ${index + 1} minimum percentage`}
+                    className="block w-full rounded-md border border-border px-3 py-2 text-sm text-ink focus:outline focus:outline-2 focus:outline-offset-1 focus:outline-primary"
+                    {...register(`bands.${index}.min`, { valueAsNumber: true })}
+                  />
+                  {errors.bands?.[index]?.min?.message && (
+                    <p className="mt-1 text-xs text-status-danger">
+                      {errors.bands[index]?.min?.message}
+                    </p>
+                  )}
+                </div>
+                <div className="flex-1">
+                  <input
+                    type="text"
+                    aria-label={`Band ${index + 1} grade label`}
+                    className="block w-full rounded-md border border-border px-3 py-2 text-sm text-ink focus:outline focus:outline-2 focus:outline-offset-1 focus:outline-primary"
+                    {...register(`bands.${index}.grade`)}
+                  />
+                  {errors.bands?.[index]?.grade?.message && (
+                    <p className="mt-1 text-xs text-status-danger">
+                      {errors.bands[index]?.grade?.message}
+                    </p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => remove(index)}
+                  disabled={fields.length <= 1}
+                  className="mt-2.5 w-12 text-xs text-status-danger hover:underline disabled:opacity-40"
+                >
+                  Remove
+                </button>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
 
-      {errors.bands?.message && (
-        <p role="alert" className="text-xs text-status-danger">
-          {errors.bands.message}
-        </p>
-      )}
-      {errors.bands?.root?.message && (
-        <p role="alert" className="text-xs text-status-danger">
-          {errors.bands.root.message}
-        </p>
-      )}
+          {errors.bands?.message && (
+            <p role="alert" className="text-xs text-status-danger">
+              {errors.bands.message}
+            </p>
+          )}
+          {errors.bands?.root?.message && (
+            <p role="alert" className="text-xs text-status-danger">
+              {errors.bands.root.message}
+            </p>
+          )}
 
-      <div className="flex items-center justify-between pt-2">
-        <Button
-          type="button"
-          variant="secondary"
-          size="sm"
-          onClick={() => append({ min: 0, grade: '' })}
-        >
-          + Add Band
-        </Button>
-        <Button type="submit" loading={saveMut.isPending}>
-          Save Grading Bands
-        </Button>
-      </div>
-    </form>
+          <div className="flex items-center justify-between pt-2">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => append({ min: 0, grade: '' })}
+            >
+              <Plus className="h-4 w-4" />
+              Add band
+            </Button>
+            <Button type="submit" loading={saveMut.isPending}>
+              Save grading bands
+            </Button>
+          </div>
+        </form>
+      </CardBody>
+    </Card>
   );
 }
 
@@ -400,7 +396,8 @@ function FeeTypesTab({ feeTypes }: { feeTypes: FeeType[] }) {
           Standard charges used when building class fee structures.
         </p>
         <Button size="sm" onClick={() => setModal({ open: true })}>
-          + Add Fee Type
+          <Plus className="h-4 w-4" />
+          Add fee type
         </Button>
       </div>
 
@@ -408,50 +405,50 @@ function FeeTypesTab({ feeTypes }: { feeTypes: FeeType[] }) {
         <EmptyState
           title="No fee types yet"
           description="Add fee types like Annual Fund, Exam Fee, Lab Fee, or Transport."
-          action={{ label: '+ Add Fee Type', onClick: () => setModal({ open: true }) }}
+          action={{ label: 'Add fee type', onClick: () => setModal({ open: true }) }}
         />
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-border bg-surface">
-          <table className="min-w-full divide-y divide-border text-sm">
-            <thead className="bg-surface-page text-left text-xs font-medium uppercase text-ink-muted">
-              <tr>
-                <th className="px-4 py-3">Name</th>
-                <th className="px-4 py-3">Frequency</th>
-                <th className="px-4 py-3">Default Amount</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {feeTypes.map((ft) => (
-                <tr key={ft.id} className="hover:bg-surface-page/50">
-                  <td className="px-4 py-3 font-medium text-ink">{ft.name}</td>
-                  <td className="px-4 py-3 capitalize text-ink-muted">{ft.frequency}</td>
-                  <td className="px-4 py-3 text-ink">{ft.defaultAmount.toLocaleString()}</td>
-                  <td className="px-4 py-3">
-                    <Badge variant={ft.active ? 'success' : 'neutral'}>
-                      {ft.active ? 'Active' : 'Inactive'}
-                    </Badge>
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    <div className="inline-flex items-center gap-2">
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => setModal({ open: true, editing: ft })}
-                      >
-                        Edit
-                      </Button>
-                      <Button variant="danger" size="sm" onClick={() => setConfirmDelete(ft)}>
-                        Delete
-                      </Button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <TableWrapper>
+          <THead>
+            <tr>
+              <TH>Name</TH>
+              <TH>Frequency</TH>
+              <TH align="right">Default amount</TH>
+              <TH>Status</TH>
+              <TH align="right">Actions</TH>
+            </tr>
+          </THead>
+          <TBody>
+            {feeTypes.map((ft) => (
+              <TR key={ft.id}>
+                <TD className="font-medium text-ink">{ft.name}</TD>
+                <TD className="capitalize text-ink-muted">{ft.frequency}</TD>
+                <TD align="right" numeric className="text-ink">
+                  <Money value={ft.defaultAmount} />
+                </TD>
+                <TD>
+                  <Badge variant={ft.active ? 'success' : 'neutral'} dot>
+                    {ft.active ? 'Active' : 'Inactive'}
+                  </Badge>
+                </TD>
+                <TD align="right">
+                  <div className="inline-flex items-center gap-1.5">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => setModal({ open: true, editing: ft })}
+                    >
+                      Edit
+                    </Button>
+                    <Button variant="danger-outline" size="sm" onClick={() => setConfirmDelete(ft)}>
+                      Delete
+                    </Button>
+                  </div>
+                </TD>
+              </TR>
+            ))}
+          </TBody>
+        </TableWrapper>
       )}
 
       <FeeTypeModal

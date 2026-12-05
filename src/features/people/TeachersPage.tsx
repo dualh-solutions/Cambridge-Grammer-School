@@ -8,11 +8,14 @@ import {
   type UpdateTeacherInput,
 } from '@shared/schemas/people';
 import type { Teacher } from '@shared/types';
+import { KeyRound, Plus, Printer, Search } from 'lucide-react';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
+import { Avatar, Card, CardBody, PageHeader } from '../../components/ui/Card';
+import { TableWrapper, TBody, TD, TH, THead, TR } from '../../components/ui/DataTable';
 import { Input } from '../../components/ui/Input';
 import { ConfirmDialog, Modal } from '../../components/ui/Modal';
-import { SkeletonRows } from '../../components/ui/Skeleton';
+import { TableSkeleton } from '../../components/ui/Skeleton';
 import { EmptyState, ErrorState } from '../../components/ui/States';
 import {
   useCreateTeacher,
@@ -59,7 +62,7 @@ export function TeachersPage() {
     return (
       <div className="space-y-4">
         <div className="h-8 w-48 rounded bg-border/60" />
-        <SkeletonRows rows={6} />
+        <TableSkeleton rows={6} />
       </div>
     );
   }
@@ -80,32 +83,34 @@ export function TeachersPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-xl font-semibold text-ink">Teachers</h1>
-          <p className="mt-1 text-sm text-ink-muted">
-            Manage teaching staff, view section assignments, and handle account credentials.
-          </p>
-        </div>
-
-        <Button onClick={() => setCreateModalOpen(true)}>+ Add Teacher</Button>
-      </div>
+      <PageHeader
+        title="Teachers"
+        description="Manage teaching staff, view section assignments, and handle account credentials."
+        actions={
+          <Button onClick={() => setCreateModalOpen(true)}>
+            <Plus className="h-4 w-4" />
+            Add teacher
+          </Button>
+        }
+      />
 
       {/* Filter bar */}
-      <div className="flex items-center gap-3">
-        <div className="max-w-xs flex-1">
-          <Input
-            label=""
-            placeholder="Search by name, ID, or phone..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </div>
-        <p className="text-xs text-ink-muted">
-          Showing {filtered.length} of {teachers.length} teachers
-        </p>
-      </div>
+      <Card>
+        <CardBody className="flex flex-wrap items-center justify-between gap-3">
+          <div className="w-full max-w-xs">
+            <Input
+              label=""
+              placeholder="Search by name, ID, or phone..."
+              leadingIcon={<Search className="h-4 w-4" />}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+          <p className="text-xs text-ink-muted tabular-nums">
+            Showing {filtered.length} of {teachers.length} teachers
+          </p>
+        </CardBody>
+      </Card>
 
       {/* Teachers Table */}
       {filtered.length === 0 ? (
@@ -113,95 +118,97 @@ export function TeachersPage() {
           title={search ? 'No teachers match your search' : 'No teachers registered yet'}
           description={
             search
-              ? 'Try clearing your search query'
+              ? 'Try clearing your search query.'
               : 'Create teacher accounts to assign classes and subjects.'
           }
           action={
             search
               ? { label: 'Clear search', onClick: () => setSearch('') }
-              : { label: '+ Add Teacher', onClick: () => setCreateModalOpen(true) }
+              : { label: 'Add teacher', onClick: () => setCreateModalOpen(true) }
           }
         />
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-border bg-surface">
-          <table className="min-w-full divide-y divide-border text-sm">
-            <thead className="bg-surface-page text-left text-xs font-medium uppercase text-ink-muted">
-              <tr>
-                <th className="px-4 py-3">Employee ID</th>
-                <th className="px-4 py-3">Full Name</th>
-                <th className="px-4 py-3">Contact</th>
-                <th className="px-4 py-3">Qualification</th>
-                <th className="px-4 py-3">Assigned Sections</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {filtered.map((t) => (
-                <tr key={t.id} className="hover:bg-surface-page/50">
-                  <td className="px-4 py-3 font-mono text-xs font-medium text-ink">
-                    {t.employeeId}
-                  </td>
-                  <td className="px-4 py-3">
-                    <p className="font-medium text-ink">{t.fullName}</p>
-                    <p className="text-xs text-ink-muted">{t.loginEmail}</p>
-                  </td>
-                  <td className="px-4 py-3 text-ink-muted">{t.phone}</td>
-                  <td className="px-4 py-3 text-ink-muted">{t.qualification || '—'}</td>
-                  <td className="px-4 py-3">
-                    {t.sectionIds && t.sectionIds.length > 0 ? (
-                      <span className="inline-flex items-center rounded bg-primary-soft px-2 py-0.5 text-xs text-primary font-medium">
-                        {t.sectionIds.length} {t.sectionIds.length === 1 ? 'section' : 'sections'}
-                        {t.classTeacherOf ? ' (Class Teacher)' : ''}
-                      </span>
-                    ) : (
-                      <span className="text-xs text-ink-muted">None assigned</span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3">
-                    <Badge variant={t.status === 'active' ? 'success' : 'neutral'}>
-                      {t.status}
-                    </Badge>
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    <div className="inline-flex items-center gap-2">
-                      <Button variant="secondary" size="sm" onClick={() => setEditTeacher(t)}>
-                        Edit
-                      </Button>
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        onClick={async () => {
-                          const res = await resetPasswordMut.mutateAsync(t.uid);
-                          setCredentialsModal({
-                            open: true,
-                            name: t.fullName,
-                            email: t.loginEmail,
-                            tempPassword: res.temporaryPassword,
-                          });
-                        }}
-                      >
-                        Reset Pwd
-                      </Button>
-                      <Button
-                        variant={t.status === 'active' ? 'danger' : 'secondary'}
-                        size="sm"
-                        onClick={() =>
-                          setConfirmToggleActive({
-                            teacher: t,
-                            newActive: t.status !== 'active',
-                          })
-                        }
-                      >
-                        {t.status === 'active' ? 'Deactivate' : 'Activate'}
-                      </Button>
+        <TableWrapper>
+          <THead>
+            <tr>
+              <TH>Employee ID</TH>
+              <TH>Teacher</TH>
+              <TH>Contact</TH>
+              <TH>Qualification</TH>
+              <TH>Assigned sections</TH>
+              <TH>Status</TH>
+              <TH align="right">Actions</TH>
+            </tr>
+          </THead>
+          <TBody>
+            {filtered.map((t) => (
+              <TR key={t.id}>
+                <TD className="font-mono text-xs font-medium text-ink">{t.employeeId}</TD>
+                <TD>
+                  <div className="flex items-center gap-2.5">
+                    <Avatar name={t.fullName} size={32} />
+                    <div>
+                      <p className="font-medium text-ink">{t.fullName}</p>
+                      <p className="text-xs text-ink-muted">{t.loginEmail}</p>
                     </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                  </div>
+                </TD>
+                <TD className="tabular-nums text-ink-muted">{t.phone}</TD>
+                <TD className="text-ink-muted">{t.qualification || '—'}</TD>
+                <TD>
+                  {t.sectionIds && t.sectionIds.length > 0 ? (
+                    <Badge variant="brand">
+                      {t.sectionIds.length} {t.sectionIds.length === 1 ? 'section' : 'sections'}
+                      {t.classTeacherOf ? ' · Class teacher' : ''}
+                    </Badge>
+                  ) : (
+                    <span className="text-xs text-ink-muted">None assigned</span>
+                  )}
+                </TD>
+                <TD>
+                  <Badge variant={t.status === 'active' ? 'success' : 'neutral'} dot>
+                    {t.status}
+                  </Badge>
+                </TD>
+                <TD align="right">
+                  <div className="inline-flex items-center gap-1.5">
+                    <Button variant="secondary" size="sm" onClick={() => setEditTeacher(t)}>
+                      Edit
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={async () => {
+                        const res = await resetPasswordMut.mutateAsync(t.uid);
+                        setCredentialsModal({
+                          open: true,
+                          name: t.fullName,
+                          email: t.loginEmail,
+                          tempPassword: res.temporaryPassword,
+                        });
+                      }}
+                    >
+                      <KeyRound className="h-3.5 w-3.5" />
+                      Reset pwd
+                    </Button>
+                    <Button
+                      variant={t.status === 'active' ? 'danger-outline' : 'secondary'}
+                      size="sm"
+                      onClick={() =>
+                        setConfirmToggleActive({
+                          teacher: t,
+                          newActive: t.status !== 'active',
+                        })
+                      }
+                    >
+                      {t.status === 'active' ? 'Deactivate' : 'Activate'}
+                    </Button>
+                  </div>
+                </TD>
+              </TR>
+            ))}
+          </TBody>
+        </TableWrapper>
       )}
 
       {/* Add Teacher Modal */}
@@ -233,6 +240,7 @@ export function TeachersPage() {
           footer={
             <div className="flex gap-2">
               <Button variant="secondary" onClick={() => window.print()}>
+                <Printer className="h-4 w-4" />
                 Print
               </Button>
               <Button onClick={() => setCredentialsModal(null)}>Done</Button>

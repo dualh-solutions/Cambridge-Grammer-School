@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { collection, getDocs, query, where } from 'firebase/firestore';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { AlertTriangle, ArrowUpRight, GraduationCap, PauseCircle, UserMinus } from 'lucide-react';
 import { apiPost } from '../../lib/apiClient';
 import { db } from '../../lib/firebase';
 import { toast } from '../../lib/toast';
@@ -8,8 +9,18 @@ import type { PromotionAction } from '@shared/schemas/promotion';
 import type { Enrollment } from '@shared/types';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
+import {
+  Avatar,
+  Card,
+  CardBody,
+  PageHeader,
+  ProgressBar,
+  StatCard,
+} from '../../components/ui/Card';
+import { TableWrapper, TBody, TD, TH, THead, TR } from '../../components/ui/DataTable';
+import { Select } from '../../components/ui/FormControls';
 import { ConfirmDialog } from '../../components/ui/Modal';
-import { SkeletonRows } from '../../components/ui/Skeleton';
+import { TableSkeleton } from '../../components/ui/Skeleton';
 import { EmptyState, ErrorState } from '../../components/ui/States';
 import { useClasses, useSections, useSessions } from '../setup/useSetupQueries';
 
@@ -168,7 +179,7 @@ export function PromotionPage() {
     }
   }
 
-  if (sessionsQuery.isLoading || classesQuery.isLoading) return <SkeletonRows rows={6} />;
+  if (sessionsQuery.isLoading || classesQuery.isLoading) return <TableSkeleton rows={6} />;
   if (fromEnrollmentsQuery.isError) {
     return (
       <ErrorState
@@ -183,51 +194,45 @@ export function PromotionPage() {
     );
   }
 
+  const promoteCount = rows.filter((r) => r.action === 'promote').length;
+  const holdCount = rows.filter((r) => r.action === 'hold-back').length;
+  const graduateCount = rows.filter((r) => r.action === 'graduate').length;
+  const withdrawCount = rows.filter((r) => r.action === 'withdraw').length;
+
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-xl font-semibold text-ink">End-of-Session Promotion</h1>
-        <p className="mt-1 text-sm text-ink-muted">
-          Preview next-session placements, mark exceptions (hold back, withdraw, graduate), and
-          promote in chunks.
-        </p>
-      </div>
+    <div className="space-y-6 pb-20">
+      <PageHeader
+        title="End-of-session promotion"
+        description="Preview next-session placements, mark exceptions (hold back, withdraw, graduate), and promote in chunks."
+      />
 
       {/* Session selectors */}
-      <div className="grid grid-cols-1 gap-3 rounded-lg border border-border bg-surface p-4 sm:grid-cols-2">
-        <div>
-          <label htmlFor="prom-from" className="mb-1 block text-xs font-medium text-ink-muted">
-            From Session
-          </label>
-          <select
+      <Card>
+        <CardBody className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Select
             id="prom-from"
+            label="From session"
             value={fromSessionId}
             onChange={(e) => {
               setFromSessionId(e.target.value);
               setOverrides({});
             }}
-            className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-ink"
           >
             {sessions.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name} {s.isCurrent ? '(Current)' : ''}
               </option>
             ))}
-          </select>
-        </div>
+          </Select>
 
-        <div>
-          <label htmlFor="prom-to" className="mb-1 block text-xs font-medium text-ink-muted">
-            To Target Session
-          </label>
-          <select
+          <Select
             id="prom-to"
+            label="To target session"
             value={toSessionId}
             onChange={(e) => {
               setToSessionId(e.target.value);
               setOverrides({});
             }}
-            className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-ink"
           >
             <option value="">— Select target session —</option>
             {sessions
@@ -237,9 +242,9 @@ export function PromotionPage() {
                   {s.name}
                 </option>
               ))}
-          </select>
-        </div>
-      </div>
+          </Select>
+        </CardBody>
+      </Card>
 
       {!toSessionId ? (
         <EmptyState
@@ -253,101 +258,150 @@ export function PromotionPage() {
         />
       ) : (
         <>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <StatCard
+              label="Promote"
+              value={promoteCount}
+              icon={<ArrowUpRight className="h-5 w-5" />}
+              tone="success"
+            />
+            <StatCard
+              label="Hold back"
+              value={holdCount}
+              icon={<PauseCircle className="h-5 w-5" />}
+              tone="warning"
+            />
+            <StatCard
+              label="Graduate"
+              value={graduateCount}
+              icon={<GraduationCap className="h-5 w-5" />}
+              tone="brand"
+            />
+            <StatCard
+              label="Withdraw"
+              value={withdrawCount}
+              icon={<UserMinus className="h-5 w-5" />}
+              tone="danger"
+            />
+          </div>
+
           {invalidRows.length > 0 && (
-            <div className="rounded-md border border-yellow-300 bg-yellow-50 px-4 py-3 text-xs text-yellow-900">
-              {invalidRows.length} student(s) have no target section selected in{' '}
-              <strong>{toSessionId}</strong>. Create sections in the target session or choose target
-              sections below before running promotion.
+            <div className="flex items-start gap-2 rounded-xl border border-status-warning/30 bg-status-warning-soft px-4 py-3 text-xs text-status-warning">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>
+                {invalidRows.length} student(s) have no target section selected in{' '}
+                <strong>{toSessionId}</strong>. Create sections in the target session or choose
+                target sections below before running promotion.
+              </span>
             </div>
           )}
 
-          <div className="overflow-x-auto rounded-lg border border-border bg-surface">
-            <table className="min-w-full divide-y divide-border text-sm">
-              <thead className="bg-surface-page text-left text-xs font-medium uppercase text-ink-muted">
-                <tr>
-                  <th className="px-4 py-3">Student</th>
-                  <th className="px-4 py-3">Current Section</th>
-                  <th className="px-4 py-3">Action</th>
-                  <th className="px-4 py-3">Target Section ({toSessionId})</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {rows.map((r) => (
-                  <tr key={r.enrollment.studentId}>
-                    <td className="px-4 py-2.5">
-                      <div className="font-medium text-ink">{r.enrollment.studentName}</div>
-                      <div className="font-mono text-xs text-ink-muted">
-                        {r.enrollment.admissionNo}
+          <TableWrapper>
+            <THead>
+              <tr>
+                <TH>Student</TH>
+                <TH>Current section</TH>
+                <TH>Action</TH>
+                <TH>Target section ({toSessionId})</TH>
+              </tr>
+            </THead>
+            <TBody>
+              {rows.map((r) => (
+                <TR key={r.enrollment.studentId}>
+                  <TD>
+                    <div className="flex items-center gap-2.5">
+                      <Avatar name={r.enrollment.studentName} size={28} />
+                      <div>
+                        <div className="font-medium text-ink">{r.enrollment.studentName}</div>
+                        <div className="font-mono text-xs text-ink-muted">
+                          {r.enrollment.admissionNo}
+                        </div>
                       </div>
-                    </td>
-                    <td className="px-4 py-2.5 text-ink-muted">{r.enrollment.sectionName}</td>
-                    <td className="px-4 py-2.5">
-                      <select
-                        value={r.action}
+                    </div>
+                  </TD>
+                  <TD className="text-ink-muted">{r.enrollment.sectionName}</TD>
+                  <TD>
+                    <Select
+                      aria-label={`Action for ${r.enrollment.studentName}`}
+                      compact
+                      value={r.action}
+                      onChange={(e) => {
+                        const nextAction = e.target.value as PromotionAction;
+                        const nextClassId =
+                          nextAction === 'hold-back'
+                            ? r.enrollment.classId
+                            : r.targetClassId || r.enrollment.classId;
+                        const sec = toSections.find((s) => s.classId === nextClassId);
+                        updateRow(r.enrollment.studentId, {
+                          action: nextAction,
+                          targetClassId: nextClassId,
+                          targetSectionId: sec?.id ?? '',
+                        });
+                      }}
+                    >
+                      <option value="promote">Promote</option>
+                      <option value="hold-back">Hold Back</option>
+                      <option value="graduate">Graduate (Disable Login)</option>
+                      <option value="withdraw">Left School / Withdraw</option>
+                    </Select>
+                  </TD>
+                  <TD>
+                    {r.action === 'graduate' || r.action === 'withdraw' ? (
+                      <Badge variant="neutral">Account closed</Badge>
+                    ) : (
+                      <Select
+                        aria-label={`Target section for ${r.enrollment.studentName}`}
+                        compact
+                        value={r.targetSectionId}
                         onChange={(e) => {
-                          const nextAction = e.target.value as PromotionAction;
-                          const nextClassId =
-                            nextAction === 'hold-back'
-                              ? r.enrollment.classId
-                              : r.targetClassId || r.enrollment.classId;
-                          const sec = toSections.find((s) => s.classId === nextClassId);
+                          const sec = toSections.find((s) => s.id === e.target.value);
                           updateRow(r.enrollment.studentId, {
-                            action: nextAction,
-                            targetClassId: nextClassId,
-                            targetSectionId: sec?.id ?? '',
+                            targetSectionId: e.target.value,
+                            targetClassId: sec?.classId ?? r.targetClassId,
                           });
                         }}
-                        className="rounded border border-border bg-surface px-2.5 py-1.5 text-xs text-ink"
                       >
-                        <option value="promote">Promote</option>
-                        <option value="hold-back">Hold Back</option>
-                        <option value="graduate">Graduate (Disable Login)</option>
-                        <option value="withdraw">Left School / Withdraw</option>
-                      </select>
-                    </td>
-                    <td className="px-4 py-2.5">
-                      {r.action === 'graduate' || r.action === 'withdraw' ? (
-                        <Badge variant="neutral">Account closed</Badge>
-                      ) : (
-                        <select
-                          value={r.targetSectionId}
-                          onChange={(e) => {
-                            const sec = toSections.find((s) => s.id === e.target.value);
-                            updateRow(r.enrollment.studentId, {
-                              targetSectionId: e.target.value,
-                              targetClassId: sec?.classId ?? r.targetClassId,
-                            });
-                          }}
-                          className="rounded border border-border bg-surface px-2.5 py-1.5 text-xs text-ink"
-                        >
-                          <option value="">— Select section —</option>
-                          {toSections.map((s) => (
-                            <option key={s.id} value={s.id}>
-                              {s.displayName}
-                            </option>
-                          ))}
-                        </select>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                        <option value="">— Select section —</option>
+                        {toSections.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.displayName}
+                          </option>
+                        ))}
+                      </Select>
+                    )}
+                  </TD>
+                </TR>
+              ))}
+            </TBody>
+          </TableWrapper>
 
-          {running && (
-            <p className="text-xs font-medium text-primary">
-              Processing promotion: {progress.done} / {progress.total} students...
-            </p>
-          )}
-
-          <div className="flex justify-end">
+          {/* Sticky bottom action bar */}
+          <div className="sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface/95 px-4 py-3 shadow-md backdrop-blur-sm">
+            <div className="min-w-[200px] flex-1">
+              {running ? (
+                <div className="space-y-1">
+                  <p className="text-xs font-medium text-primary tabular-nums">
+                    Processing promotion: {progress.done} / {progress.total} students...
+                  </p>
+                  <ProgressBar
+                    value={
+                      progress.total > 0 ? Math.round((progress.done / progress.total) * 100) : 0
+                    }
+                    tone="brand"
+                  />
+                </div>
+              ) : (
+                <p className="text-xs text-ink-muted tabular-nums">
+                  {rows.length} student(s) queued · {invalidRows.length} missing target section
+                </p>
+              )}
+            </div>
             <Button
               disabled={rows.length === 0 || invalidRows.length > 0 || running}
               loading={running}
               onClick={() => setConfirmOpen(true)}
             >
-              Run Promotion ({rows.length} students)
+              Run promotion ({rows.length} students)
             </Button>
           </div>
         </>

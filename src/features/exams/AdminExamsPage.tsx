@@ -13,11 +13,15 @@ import type {
   SectionSubject,
   Teacher,
 } from '@shared/types';
+import { Check, ClipboardList, Lock, Plus, Printer, Send } from 'lucide-react';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
+import { Avatar, Card, CardBody, PageHeader, ProgressBar } from '../../components/ui/Card';
+import { TableWrapper, Tabs, TBody, TD, TH, THead, TR } from '../../components/ui/DataTable';
+import { Select } from '../../components/ui/FormControls';
 import { Input } from '../../components/ui/Input';
 import { ConfirmDialog, Modal } from '../../components/ui/Modal';
-import { SkeletonRows } from '../../components/ui/Skeleton';
+import { SkeletonRows, TableSkeleton } from '../../components/ui/Skeleton';
 import { EmptyState, ErrorState } from '../../components/ui/States';
 import { useAuth } from '../auth/useAuth';
 import { useTeachers } from '../people/usePeopleQueries';
@@ -113,7 +117,7 @@ export function AdminExamsPage() {
     return (
       <div className="space-y-4">
         <div className="h-8 w-56 rounded bg-border/60" />
-        <SkeletonRows rows={6} />
+        <TableSkeleton rows={6} />
       </div>
     );
   }
@@ -172,78 +176,98 @@ export function AdminExamsPage() {
   }
 
   const submittedCount = trackerRows.filter((r) => r.sheet?.status === 'submitted').length;
+  const completionPct =
+    trackerRows.length > 0 ? Math.round((submittedCount / trackerRows.length) * 100) : 0;
+  const lifecycleSteps: Array<{ key: ExamStatus; label: string }> = [
+    { key: 'draft', label: 'Draft' },
+    { key: 'marking', label: 'Marking' },
+    { key: 'locked', label: 'Locked' },
+    { key: 'published', label: 'Published' },
+  ];
+  const currentStepIdx = selectedExam
+    ? lifecycleSteps.findIndex((s) => s.key === selectedExam.status)
+    : -1;
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-xl font-semibold text-ink">Exams & Results</h1>
-          <p className="mt-1 text-sm text-ink-muted">
-            Create exams, open marks entry, review completion, and publish report cards.
-          </p>
-        </div>
+      <PageHeader
+        title="Exams & results"
+        description="Create exams, open marks entry, review completion, and publish report cards."
+        actions={
+          <>
+            <div className="w-48">
+              <Select
+                aria-label="Academic session"
+                compact
+                value={effectiveSessionId}
+                onChange={(e) => {
+                  setSelectedSessionId(e.target.value);
+                  setSelectedExamId('');
+                }}
+              >
+                {sessions.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name} {s.isCurrent ? '(Current)' : ''}
+                  </option>
+                ))}
+              </Select>
+            </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <select
-            value={effectiveSessionId}
-            onChange={(e) => {
-              setSelectedSessionId(e.target.value);
-              setSelectedExamId('');
-            }}
-            className="rounded-md border border-border bg-surface px-3 py-1.5 text-sm text-ink"
-          >
-            {sessions.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name} {s.isCurrent ? '(Current)' : ''}
-              </option>
-            ))}
-          </select>
-
-          <Button
-            size="sm"
-            disabled={!effectiveSessionId}
-            onClick={() => setExamModal({ open: true })}
-          >
-            + Add Exam
-          </Button>
-        </div>
-      </div>
+            <Button
+              size="sm"
+              disabled={!effectiveSessionId}
+              onClick={() => setExamModal({ open: true })}
+            >
+              <Plus className="h-4 w-4" />
+              Add exam
+            </Button>
+          </>
+        }
+      />
 
       {/* Exams list */}
       {examsQuery.isLoading ? (
-        <SkeletonRows rows={4} />
+        <TableSkeleton rows={4} />
       ) : exams.length === 0 ? (
         <EmptyState
           title="No exams created yet"
           description="Create your first exam (e.g. Term 1) and select the classes taking it."
-          action={{ label: '+ Add Exam', onClick: () => setExamModal({ open: true }) }}
+          action={{ label: 'Add exam', onClick: () => setExamModal({ open: true }) }}
         />
       ) : (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           {exams.map((exam) => {
             const active = selectedExam?.id === exam.id;
             return (
-              <div
+              <button
                 key={exam.id}
+                type="button"
                 onClick={() => setSelectedExamId(exam.id)}
-                className={`cursor-pointer rounded-lg border p-4 transition-colors ${
-                  active
-                    ? 'border-primary bg-primary-soft/40'
-                    : 'border-border bg-surface hover:bg-surface-page/50'
-                }`}
+                className="w-full text-left"
               >
-                <div className="flex items-start justify-between gap-2">
-                  <h2 className="font-semibold text-ink">{exam.name}</h2>
-                  <Badge variant={examStatusBadge(exam.status)}>{exam.status}</Badge>
-                </div>
-                <p className="mt-1 text-xs text-ink-muted">
-                  {exam.startDate} → {exam.endDate} · Max {exam.defaultMaxMarks}
-                </p>
-                <p className="mt-1 text-xs text-ink-muted">
-                  Classes: {exam.classIds.map((cid) => classMap.get(cid)?.name ?? cid).join(', ')}
-                </p>
-              </div>
+                <Card
+                  variant="interactive"
+                  className={
+                    active ? 'border-primary bg-primary-50/40 ring-1 ring-primary' : undefined
+                  }
+                >
+                  <CardBody className="space-y-1.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <h2 className="font-semibold text-ink">{exam.name}</h2>
+                      <Badge variant={examStatusBadge(exam.status)} dot>
+                        {exam.status}
+                      </Badge>
+                    </div>
+                    <p className="text-xs tabular-nums text-ink-muted">
+                      {exam.startDate} → {exam.endDate} · Max {exam.defaultMaxMarks}
+                    </p>
+                    <p className="text-xs text-ink-muted">
+                      Classes:{' '}
+                      {exam.classIds.map((cid) => classMap.get(cid)?.name ?? cid).join(', ')}
+                    </p>
+                  </CardBody>
+                </Card>
+              </button>
             );
           })}
         </div>
@@ -251,178 +275,211 @@ export function AdminExamsPage() {
 
       {/* Selected exam workspace */}
       {selectedExam && (
-        <div className="space-y-4 rounded-lg border border-border bg-surface p-4">
-          {/* Workflow header */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-lg font-semibold text-ink">{selectedExam.name}</h2>
-                <Badge variant={examStatusBadge(selectedExam.status)}>{selectedExam.status}</Badge>
+        <Card>
+          <CardBody className="space-y-5">
+            {/* 4-step lifecycle stepper */}
+            <ol className="grid grid-cols-2 gap-2 rounded-xl border border-border bg-surface-page p-3 sm:grid-cols-4">
+              {lifecycleSteps.map((step, idx) => {
+                const done =
+                  currentStepIdx > idx || (step.key === 'published' && currentStepIdx === 3);
+                const current = currentStepIdx === idx && step.key !== 'published';
+                return (
+                  <li key={step.key} className="flex items-center gap-2">
+                    <span
+                      className={[
+                        'flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold tabular-nums',
+                        done
+                          ? 'bg-status-success text-white'
+                          : current
+                            ? 'bg-primary text-white ring-2 ring-accent-500 ring-offset-2 ring-offset-surface-page'
+                            : 'border border-border bg-surface text-ink-muted',
+                      ].join(' ')}
+                    >
+                      {done ? <Check className="h-3.5 w-3.5" /> : idx + 1}
+                    </span>
+                    <span
+                      className={`text-xs font-medium ${
+                        done || current ? 'text-ink' : 'text-ink-muted'
+                      }`}
+                    >
+                      {step.label}
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+
+            {/* Workflow header */}
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
+              <div className="min-w-[220px] flex-1 space-y-2">
+                <div className="flex items-center gap-2">
+                  <h2 className="text-lg font-semibold text-ink">{selectedExam.name}</h2>
+                  <Badge variant={examStatusBadge(selectedExam.status)} dot>
+                    {selectedExam.status}
+                  </Badge>
+                </div>
+                <div className="max-w-sm space-y-1">
+                  <div className="flex justify-between text-xs text-ink-muted tabular-nums">
+                    <span>
+                      Marks completion: <strong className="text-ink">{submittedCount}</strong> /{' '}
+                      {trackerRows.length} sheet(s) submitted
+                    </span>
+                    <span>{completionPct}%</span>
+                  </div>
+                  <ProgressBar
+                    value={completionPct}
+                    tone={completionPct === 100 ? 'success' : 'brand'}
+                  />
+                </div>
               </div>
-              <p className="text-xs text-ink-muted">
-                Marks completion: <strong>{submittedCount}</strong> / {trackerRows.length} sheet(s)
-                submitted
-              </p>
+
+              <div className="flex flex-wrap gap-2">
+                {selectedExam.status === 'draft' && (
+                  <>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => setExamModal({ open: true, editing: selectedExam })}
+                    >
+                      Edit
+                    </Button>
+                    <Button
+                      size="sm"
+                      loading={setStatusMut.isPending}
+                      onClick={() =>
+                        setStatusMut.mutate({ examId: selectedExam.id, status: 'marking' })
+                      }
+                    >
+                      <ClipboardList className="h-4 w-4" />
+                      Open marking
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="danger-outline"
+                      onClick={() => setConfirmDelete(selectedExam)}
+                    >
+                      Delete
+                    </Button>
+                  </>
+                )}
+
+                {selectedExam.status === 'marking' && (
+                  <>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      loading={setStatusMut.isPending}
+                      onClick={() =>
+                        setStatusMut.mutate({ examId: selectedExam.id, status: 'draft' })
+                      }
+                    >
+                      Back to draft
+                    </Button>
+                    <Button
+                      size="sm"
+                      loading={setStatusMut.isPending}
+                      onClick={() =>
+                        setStatusMut.mutate({ examId: selectedExam.id, status: 'locked' })
+                      }
+                    >
+                      <Lock className="h-4 w-4" />
+                      Lock exam
+                    </Button>
+                  </>
+                )}
+
+                {selectedExam.status === 'locked' && (
+                  <>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      loading={setStatusMut.isPending}
+                      onClick={() =>
+                        setStatusMut.mutate({ examId: selectedExam.id, status: 'marking' })
+                      }
+                    >
+                      Reopen marking
+                    </Button>
+                    <Button
+                      size="sm"
+                      loading={publishMut.isPending}
+                      onClick={() => publishMut.mutate(selectedExam.id)}
+                    >
+                      <Send className="h-4 w-4" />
+                      Publish results
+                    </Button>
+                  </>
+                )}
+
+                {selectedExam.status === 'published' && (
+                  <Button
+                    size="sm"
+                    variant="danger-outline"
+                    loading={unpublishMut.isPending}
+                    onClick={() => setConfirmUnpublish(selectedExam)}
+                  >
+                    Unpublish results
+                  </Button>
+                )}
+              </div>
             </div>
 
-            <div className="flex flex-wrap gap-2">
-              {selectedExam.status === 'draft' && (
-                <>
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => setExamModal({ open: true, editing: selectedExam })}
-                  >
-                    Edit
-                  </Button>
-                  <Button
-                    size="sm"
-                    loading={setStatusMut.isPending}
-                    onClick={() =>
-                      setStatusMut.mutate({ examId: selectedExam.id, status: 'marking' })
-                    }
-                  >
-                    Open Marking
-                  </Button>
-                  <Button size="sm" variant="danger" onClick={() => setConfirmDelete(selectedExam)}>
-                    Delete
-                  </Button>
-                </>
-              )}
+            <Tabs
+              tabs={[
+                { id: 'tracker', label: 'Marks completion', count: trackerRows.length },
+                { id: 'results', label: 'Published results' },
+              ]}
+              active={viewTab}
+              onChange={setViewTab}
+              aria-label="Exam views"
+            />
 
-              {selectedExam.status === 'marking' && (
-                <>
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    loading={setStatusMut.isPending}
-                    onClick={() =>
-                      setStatusMut.mutate({ examId: selectedExam.id, status: 'draft' })
-                    }
-                  >
-                    Back to Draft
-                  </Button>
-                  <Button
-                    size="sm"
-                    loading={setStatusMut.isPending}
-                    onClick={() =>
-                      setStatusMut.mutate({ examId: selectedExam.id, status: 'locked' })
-                    }
-                  >
-                    Lock Exam
-                  </Button>
-                </>
-              )}
-
-              {selectedExam.status === 'locked' && (
-                <>
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    loading={setStatusMut.isPending}
-                    onClick={() =>
-                      setStatusMut.mutate({ examId: selectedExam.id, status: 'marking' })
-                    }
-                  >
-                    Reopen Marking
-                  </Button>
-                  <Button
-                    size="sm"
-                    loading={publishMut.isPending}
-                    onClick={() => publishMut.mutate(selectedExam.id)}
-                  >
-                    Publish Results
-                  </Button>
-                </>
-              )}
-
-              {selectedExam.status === 'published' && (
-                <Button
-                  size="sm"
-                  variant="danger"
-                  loading={unpublishMut.isPending}
-                  onClick={() => setConfirmUnpublish(selectedExam)}
-                >
-                  Unpublish Results
-                </Button>
-              )}
-            </div>
-          </div>
-
-          {/* Sub-tabs */}
-          <div className="flex gap-3 border-b border-border">
-            <button
-              type="button"
-              onClick={() => setViewTab('tracker')}
-              className={`border-b-2 px-2 py-2 text-sm font-medium ${
-                viewTab === 'tracker'
-                  ? 'border-primary text-primary'
-                  : 'border-transparent text-ink-muted hover:text-ink'
-              }`}
-            >
-              Marks Completion ({submittedCount}/{trackerRows.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewTab('results')}
-              className={`border-b-2 px-2 py-2 text-sm font-medium ${
-                viewTab === 'results'
-                  ? 'border-primary text-primary'
-                  : 'border-transparent text-ink-muted hover:text-ink'
-              }`}
-            >
-              Published Results
-            </button>
-          </div>
-
-          {viewTab === 'tracker' && (
-            <>
-              {trackerRows.length === 0 ? (
-                <EmptyState
-                  title="No section subjects assigned"
-                  description="Assign subjects to sections of the selected classes in Classes & Sessions."
-                />
-              ) : (
-                <div className="overflow-x-auto rounded border border-border">
-                  <table className="min-w-full divide-y divide-border text-sm">
-                    <thead className="bg-surface-page text-left text-xs font-medium uppercase text-ink-muted">
+            {viewTab === 'tracker' && (
+              <>
+                {trackerRows.length === 0 ? (
+                  <EmptyState
+                    title="No section subjects assigned"
+                    description="Assign subjects to sections of the selected classes in Classes & Sessions."
+                  />
+                ) : (
+                  <TableWrapper>
+                    <THead>
                       <tr>
-                        <th className="px-4 py-2.5">Section</th>
-                        <th className="px-4 py-2.5">Subject</th>
-                        <th className="px-4 py-2.5">Teacher</th>
-                        <th className="px-4 py-2.5">Status</th>
-                        <th className="px-4 py-2.5 text-right">Action</th>
+                        <TH>Section</TH>
+                        <TH>Subject</TH>
+                        <TH>Teacher</TH>
+                        <TH>Status</TH>
+                        <TH align="right">Action</TH>
                       </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border">
+                    </THead>
+                    <TBody>
                       {trackerRows.map((row) => (
-                        <tr key={`${row.section.id}_${row.subject.subjectId}`}>
-                          <td className="px-4 py-2.5 font-medium text-ink">
-                            {row.section.displayName}
-                          </td>
-                          <td className="px-4 py-2.5 text-ink">
+                        <TR key={`${row.section.id}_${row.subject.subjectId}`}>
+                          <TD className="font-medium text-ink">{row.section.displayName}</TD>
+                          <TD className="text-ink">
                             {row.subject.subjectName}
                             {row.subject.isElective && (
                               <span className="ml-1.5 text-xs text-status-warning">(Elective)</span>
                             )}
-                          </td>
-                          <td className="px-4 py-2.5 text-xs text-ink-muted">
+                          </TD>
+                          <TD className="text-xs text-ink-muted">
                             {row.teacher
                               ? `${row.teacher.fullName} (${row.teacher.employeeId})`
                               : row.subject.teacherId || 'Unassigned'}
-                          </td>
-                          <td className="px-4 py-2.5">
+                          </TD>
+                          <TD>
                             {row.sheet ? (
                               <Badge
                                 variant={row.sheet.status === 'submitted' ? 'success' : 'warning'}
+                                dot
                               >
                                 {row.sheet.status} ({Object.keys(row.sheet.records).length})
                               </Badge>
                             ) : (
                               <Badge variant="neutral">Not started</Badge>
                             )}
-                          </td>
-                          <td className="px-4 py-2.5 text-right">
+                          </TD>
+                          <TD align="right">
                             <Button
                               size="sm"
                               variant="secondary"
@@ -437,82 +494,88 @@ export function AdminExamsPage() {
                             >
                               {selectedExam.status === 'published' ? 'View' : 'Review / Edit'}
                             </Button>
-                          </td>
-                        </tr>
+                          </TD>
+                        </TR>
                       ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </>
-          )}
+                    </TBody>
+                  </TableWrapper>
+                )}
+              </>
+            )}
 
-          {viewTab === 'results' && (
-            <>
-              {selectedExam.status !== 'published' ? (
-                <EmptyState
-                  title="Results not published yet"
-                  description='Lock the exam after reviewing marks, then click "Publish Results" to compute grades and positions.'
-                />
-              ) : publishedQuery.isLoading ? (
-                <SkeletonRows rows={6} />
-              ) : (publishedQuery.data ?? []).length === 0 ? (
-                <EmptyState
-                  title="No published results"
-                  description="No active enrolled students were found for this exam's classes."
-                />
-              ) : (
-                <div className="overflow-x-auto rounded border border-border">
-                  <table className="min-w-full divide-y divide-border text-sm">
-                    <thead className="bg-surface-page text-left text-xs font-medium uppercase text-ink-muted">
+            {viewTab === 'results' && (
+              <>
+                {selectedExam.status !== 'published' ? (
+                  <EmptyState
+                    title="Results not published yet"
+                    description='Lock the exam after reviewing marks, then click "Publish results" to compute grades and positions.'
+                  />
+                ) : publishedQuery.isLoading ? (
+                  <TableSkeleton rows={6} />
+                ) : (publishedQuery.data ?? []).length === 0 ? (
+                  <EmptyState
+                    title="No published results"
+                    description="No active enrolled students were found for this exam's classes."
+                  />
+                ) : (
+                  <TableWrapper>
+                    <THead>
                       <tr>
-                        <th className="px-4 py-2.5">Pos</th>
-                        <th className="px-4 py-2.5">Student</th>
-                        <th className="px-4 py-2.5">Section</th>
-                        <th className="px-4 py-2.5 text-right">Marks</th>
-                        <th className="px-4 py-2.5 text-right">%</th>
-                        <th className="px-4 py-2.5">Grade</th>
-                        <th className="px-4 py-2.5 text-right">Report Card</th>
+                        <TH>Pos</TH>
+                        <TH>Student</TH>
+                        <TH>Section</TH>
+                        <TH align="right">Marks</TH>
+                        <TH align="right">%</TH>
+                        <TH>Grade</TH>
+                        <TH align="right">Report card</TH>
                       </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border">
+                    </THead>
+                    <TBody>
                       {(publishedQuery.data ?? []).map((res) => (
-                        <tr key={res.id}>
-                          <td className="px-4 py-2.5 font-mono font-bold text-primary">
+                        <TR key={res.id}>
+                          <TD className="font-mono font-bold tabular-nums text-primary">
                             #{res.position}
-                          </td>
-                          <td className="px-4 py-2.5">
-                            <div className="font-medium text-ink">{res.studentName}</div>
-                            <div className="font-mono text-xs text-ink-muted">
-                              {res.admissionNo}
+                          </TD>
+                          <TD>
+                            <div className="flex items-center gap-2.5">
+                              <Avatar name={res.studentName} size={28} />
+                              <div>
+                                <div className="font-medium text-ink">{res.studentName}</div>
+                                <div className="font-mono text-xs text-ink-muted">
+                                  {res.admissionNo}
+                                </div>
+                              </div>
                             </div>
-                          </td>
-                          <td className="px-4 py-2.5 text-ink-muted">{res.sectionName}</td>
-                          <td className="px-4 py-2.5 text-right font-mono tabular-nums">
+                          </TD>
+                          <TD className="text-ink-muted">{res.sectionName}</TD>
+                          <TD align="right" numeric>
                             {res.obtainedTotal} / {res.maxTotal}
-                          </td>
-                          <td className="px-4 py-2.5 text-right font-mono tabular-nums">
+                          </TD>
+                          <TD align="right" numeric>
                             {res.percentage}%
-                          </td>
-                          <td className="px-4 py-2.5 font-semibold">{res.grade}</td>
-                          <td className="px-4 py-2.5 text-right">
+                          </TD>
+                          <TD>
+                            <Badge variant="brand">{res.grade}</Badge>
+                          </TD>
+                          <TD align="right">
                             <Button
                               size="sm"
                               variant="secondary"
                               onClick={() => setPrintingResult(res)}
                             >
-                              Print Card
+                              <Printer className="h-3.5 w-3.5" />
+                              Print card
                             </Button>
-                          </td>
-                        </tr>
+                          </TD>
+                        </TR>
                       ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </>
-          )}
-        </div>
+                    </TBody>
+                  </TableWrapper>
+                )}
+              </>
+            )}
+          </CardBody>
+        </Card>
       )}
 
       {/* Create/Edit Exam Modal */}

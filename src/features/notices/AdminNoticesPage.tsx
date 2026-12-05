@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { isNoticeExpired, type AnnouncementInput } from '@shared/schemas/notices';
 import type { Announcement, SchoolClass } from '@shared/types';
+import { Pin, Plus } from 'lucide-react';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
+import { Card, CardBody, PageHeader } from '../../components/ui/Card';
+import { Select, Switch, Textarea } from '../../components/ui/FormControls';
 import { Input } from '../../components/ui/Input';
 import { ConfirmDialog, Modal } from '../../components/ui/Modal';
 import { SkeletonRows } from '../../components/ui/Skeleton';
@@ -60,74 +63,87 @@ export function AdminNoticesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold text-ink">Notice Board</h1>
-          <p className="mt-1 text-sm text-ink-muted">
-            Post school announcements targeted to everyone, teachers, students, or specific classes.
-          </p>
-        </div>
-        <Button onClick={() => setModal({ open: true })}>+ Post Notice</Button>
-      </div>
+      <PageHeader
+        title="Notice board"
+        description="Post school announcements targeted to everyone, teachers, students, or specific classes."
+        actions={
+          <Button onClick={() => setModal({ open: true })}>
+            <Plus className="h-4 w-4" />
+            Post notice
+          </Button>
+        }
+      />
 
       {notices.length === 0 ? (
         <EmptyState
           title="No notices posted"
           description="Post your first announcement for teachers or families."
-          action={{ label: '+ Post Notice', onClick: () => setModal({ open: true }) }}
+          action={{ label: 'Post notice', onClick: () => setModal({ open: true }) }}
         />
       ) : (
         <div className="space-y-3">
           {notices.map((notice) => {
             const expired = isNoticeExpired(notice, today);
             return (
-              <div
+              <Card
                 key={notice.id}
-                className={`rounded-lg border bg-surface p-4 shadow-sm ${
-                  notice.pinned ? 'border-primary/50 bg-primary-soft/20' : 'border-border'
-                }`}
+                className={notice.pinned ? 'border-l-4 border-l-accent-500' : undefined}
               >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="text-base font-semibold text-ink">{notice.title}</h2>
-                      {notice.pinned && <Badge variant="info">Pinned</Badge>}
-                      {expired && <Badge variant="danger">Expired ({notice.expiresAt})</Badge>}
+                <CardBody>
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {notice.pinned && <Pin className="h-4 w-4 text-accent-600" />}
+                        <h2 className="text-base font-semibold text-ink">{notice.title}</h2>
+                        {notice.pinned && <Badge variant="brand">Pinned</Badge>}
+                        {expired && <Badge variant="danger">Expired ({notice.expiresAt})</Badge>}
+                      </div>
+                      <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                        {notice.audienceKeys.map((k) => (
+                          <Badge key={k} variant="neutral">
+                            {formatAudienceLabel(k, classMap)}
+                          </Badge>
+                        ))}
+                        {notice.expiresAt && !expired && (
+                          <span className="text-xs tabular-nums text-ink-muted">
+                            · Expires {notice.expiresAt}
+                          </span>
+                        )}
+                      </div>
                     </div>
-                    <div className="mt-1 flex flex-wrap gap-1.5">
-                      {notice.audienceKeys.map((k) => (
-                        <Badge key={k} variant="neutral">
-                          {formatAudienceLabel(k, classMap)}
-                        </Badge>
-                      ))}
-                      {notice.expiresAt && !expired && (
-                        <span className="text-xs text-ink-muted">· Expires {notice.expiresAt}</span>
-                      )}
-                    </div>
-                  </div>
 
-                  <div className="flex items-center gap-2">
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      onClick={() => togglePinMut.mutate({ id: notice.id, pinned: !notice.pinned })}
-                    >
-                      {notice.pinned ? 'Unpin' : 'Pin'}
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      onClick={() => setModal({ open: true, editing: notice })}
-                    >
-                      Edit
-                    </Button>
-                    <Button size="sm" variant="danger" onClick={() => setConfirmDelete(notice)}>
-                      Delete
-                    </Button>
+                    <div className="flex items-center gap-1.5">
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() =>
+                          togglePinMut.mutate({ id: notice.id, pinned: !notice.pinned })
+                        }
+                      >
+                        <Pin className="h-3.5 w-3.5" />
+                        {notice.pinned ? 'Unpin' : 'Pin'}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => setModal({ open: true, editing: notice })}
+                      >
+                        Edit
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="danger-outline"
+                        onClick={() => setConfirmDelete(notice)}
+                      >
+                        Delete
+                      </Button>
+                    </div>
                   </div>
-                </div>
-                <p className="mt-3 whitespace-pre-line text-sm text-ink">{notice.body}</p>
-              </div>
+                  <p className="mt-3 max-w-prose whitespace-pre-line text-sm leading-relaxed text-ink">
+                    {notice.body}
+                  </p>
+                </CardBody>
+              </Card>
             );
           })}
         </div>
@@ -238,39 +254,29 @@ function NoticeFormModal({
           onChange={(e) => setTitle(e.target.value)}
         />
 
-        <div>
-          <label htmlFor="notice-body" className="mb-1 block text-sm font-medium text-ink">
-            Message <span className="text-status-danger">*</span>
-          </label>
-          <textarea
-            id="notice-body"
-            required
-            rows={4}
-            value={body}
-            onChange={(e) => setBody(e.target.value)}
-            placeholder="Write announcement details..."
-            className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-ink focus:outline focus:outline-2 focus:outline-primary"
-          />
-        </div>
+        <Textarea
+          id="notice-body"
+          label="Message"
+          required
+          rows={4}
+          value={body}
+          onChange={(e) => setBody(e.target.value)}
+          placeholder="Write announcement details..."
+        />
 
-        <div>
-          <label htmlFor="notice-audience" className="mb-1 block text-sm font-medium text-ink">
-            Audience
-          </label>
-          <select
-            id="notice-audience"
-            value={audienceMode}
-            onChange={(e) =>
-              setAudienceMode(e.target.value as 'all' | 'teachers' | 'students' | 'classes')
-            }
-            className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-ink"
-          >
-            <option value="all">Everyone (Teachers + Students)</option>
-            <option value="teachers">Teachers Only</option>
-            <option value="students">All Students / Parents</option>
-            <option value="classes">Specific Classes</option>
-          </select>
-        </div>
+        <Select
+          id="notice-audience"
+          label="Audience"
+          value={audienceMode}
+          onChange={(e) =>
+            setAudienceMode(e.target.value as 'all' | 'teachers' | 'students' | 'classes')
+          }
+        >
+          <option value="all">Everyone (Teachers + Students)</option>
+          <option value="teachers">Teachers only</option>
+          <option value="students">All students / parents</option>
+          <option value="classes">Specific classes</option>
+        </Select>
 
         {audienceMode === 'classes' && (
           <div className="grid max-h-36 grid-cols-2 gap-1.5 overflow-y-auto rounded border border-border p-2.5 text-xs">
@@ -291,17 +297,16 @@ function NoticeFormModal({
           </div>
         )}
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:items-end">
           <Input
-            label="Expires On (optional)"
+            label="Expires on (optional)"
             type="date"
             value={expiresAt}
             onChange={(e) => setExpiresAt(e.target.value)}
           />
-          <label className="mt-6 flex items-center gap-2 text-sm text-ink">
-            <input type="checkbox" checked={pinned} onChange={(e) => setPinned(e.target.checked)} />
-            Pin to top
-          </label>
+          <div className="pb-1.5">
+            <Switch checked={pinned} onChange={setPinned} label="Pin to top" />
+          </div>
         </div>
 
         <div className="flex justify-end gap-2 pt-2">

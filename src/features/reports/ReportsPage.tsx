@@ -1,10 +1,22 @@
 import { useMemo, useState } from 'react';
+import { Download } from 'lucide-react';
+import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
-import { SkeletonRows } from '../../components/ui/Skeleton';
+import { Money, PageHeader } from '../../components/ui/Card';
+import {
+  SegmentedControl,
+  TableWrapper,
+  TBody,
+  TD,
+  TH,
+  THead,
+  TR,
+} from '../../components/ui/DataTable';
+import { Select } from '../../components/ui/FormControls';
+import { TableSkeleton } from '../../components/ui/Skeleton';
 import { EmptyState } from '../../components/ui/States';
 import { useSessionAttendance } from '../attendance/useAttendanceQueries';
 import { useExamPublishedResults, useExams } from '../exams/useExamsQueries';
-import { formatPKR } from '../fees/feesApi';
 import { useSessionInvoices, useSessionPayments } from '../fees/useFeesQueries';
 import { useStudents } from '../people/usePeopleQueries';
 import { useSchoolSettings, useSections, useSessions } from '../setup/useSetupQueries';
@@ -115,58 +127,42 @@ export function ReportsPage() {
   const totalPaymentsLedger = (paymentsQuery.data ?? []).reduce((s, p) => s + p.amount, 0);
 
   if (schoolQuery.isLoading || sessionsQuery.isLoading) {
-    return <SkeletonRows rows={6} />;
+    return <TableSkeleton rows={6} />;
   }
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold text-ink">Reports</h1>
-          <p className="mt-1 text-sm text-ink-muted">
-            Operational summaries and CSV exports for session {sessionId}.
-          </p>
-        </div>
-
-        <select
-          value={sessionId}
-          onChange={(e) => setSelectedSessionId(e.target.value)}
-          className="rounded-md border border-border bg-surface px-3 py-1.5 text-sm text-ink"
-        >
-          {sessions.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      {/* Tabs */}
-      <div className="border-b border-border">
-        <nav className="-mb-px flex gap-4 overflow-x-auto">
-          {(
-            [
-              ['enrollment', 'Enrollment'],
-              ['attendance', 'Attendance'],
-              ['fees', 'Fee Collection'],
-              ['results', 'Exam Results'],
-            ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setTab(id)}
-              className={`whitespace-nowrap border-b-2 px-1 py-2.5 text-sm font-medium ${
-                tab === id
-                  ? 'border-primary text-primary'
-                  : 'border-transparent text-ink-muted hover:text-ink'
-              }`}
+      <PageHeader
+        title="Reports"
+        description={`Operational summaries and CSV exports for session ${sessionId}.`}
+        actions={
+          <div className="w-full sm:w-52">
+            <Select
+              aria-label="Academic session"
+              compact
+              value={sessionId}
+              onChange={(e) => setSelectedSessionId(e.target.value)}
             >
-              {label}
-            </button>
-          ))}
-        </nav>
-      </div>
+              {sessions.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </Select>
+          </div>
+        }
+      />
+
+      <SegmentedControl
+        value={tab}
+        onChange={setTab}
+        options={[
+          { id: 'enrollment', label: 'Enrollment' },
+          { id: 'attendance', label: 'Attendance' },
+          { id: 'fees', label: 'Fee collection' },
+          { id: 'results', label: 'Exam results' },
+        ]}
+      />
 
       {tab === 'enrollment' && (
         <div className="space-y-3">
@@ -183,34 +179,35 @@ export function ReportsPage() {
                 )
               }
             >
+              <Download className="h-4 w-4" />
               Export CSV
             </Button>
           </div>
           {enrollmentRows.length === 0 ? (
             <EmptyState title="No sections" description="Create sections in Classes & Sessions." />
           ) : (
-            <div className="overflow-x-auto rounded-lg border border-border bg-surface">
-              <table className="min-w-full divide-y divide-border text-sm">
-                <thead className="bg-surface-page text-left text-xs font-medium uppercase text-ink-muted">
-                  <tr>
-                    <th className="px-4 py-3">Section</th>
-                    <th className="px-4 py-3 text-right">Enrolled</th>
-                    <th className="px-4 py-3 text-right">Capacity</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {enrollmentRows.map((r) => (
-                    <tr key={r.sectionId}>
-                      <td className="px-4 py-2.5 font-medium text-ink">{r.displayName}</td>
-                      <td className="px-4 py-2.5 text-right font-mono">{r.enrolled}</td>
-                      <td className="px-4 py-2.5 text-right font-mono text-ink-muted">
-                        {r.capacity}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <TableWrapper>
+              <THead>
+                <tr>
+                  <TH>Section</TH>
+                  <TH align="right">Enrolled</TH>
+                  <TH align="right">Capacity</TH>
+                </tr>
+              </THead>
+              <TBody>
+                {enrollmentRows.map((r) => (
+                  <TR key={r.sectionId}>
+                    <TD className="font-medium text-ink">{r.displayName}</TD>
+                    <TD align="right" numeric>
+                      {r.enrolled}
+                    </TD>
+                    <TD align="right" numeric className="text-ink-muted">
+                      {r.capacity}
+                    </TD>
+                  </TR>
+                ))}
+              </TBody>
+            </TableWrapper>
           )}
         </div>
       )}
@@ -238,6 +235,7 @@ export function ReportsPage() {
                 )
               }
             >
+              <Download className="h-4 w-4" />
               Export CSV
             </Button>
           </div>
@@ -247,34 +245,44 @@ export function ReportsPage() {
               description="No attendance sheets submitted yet."
             />
           ) : (
-            <div className="overflow-x-auto rounded-lg border border-border bg-surface">
-              <table className="min-w-full divide-y divide-border text-sm">
-                <thead className="bg-surface-page text-left text-xs font-medium uppercase text-ink-muted">
-                  <tr>
-                    <th className="px-4 py-3">Section</th>
-                    <th className="px-4 py-3 text-right">Days</th>
-                    <th className="px-4 py-3 text-right">P</th>
-                    <th className="px-4 py-3 text-right">A</th>
-                    <th className="px-4 py-3 text-right">L</th>
-                    <th className="px-4 py-3 text-right">LV</th>
-                    <th className="px-4 py-3 text-right">Present %</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {attendanceRows.map((r) => (
-                    <tr key={r.sectionId}>
-                      <td className="px-4 py-2.5 font-medium text-ink">{r.sectionName}</td>
-                      <td className="px-4 py-2.5 text-right font-mono">{r.days}</td>
-                      <td className="px-4 py-2.5 text-right font-mono">{r.P}</td>
-                      <td className="px-4 py-2.5 text-right font-mono">{r.A}</td>
-                      <td className="px-4 py-2.5 text-right font-mono">{r.L}</td>
-                      <td className="px-4 py-2.5 text-right font-mono">{r.LV}</td>
-                      <td className="px-4 py-2.5 text-right font-mono font-semibold">{r.pct}%</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <TableWrapper>
+              <THead>
+                <tr>
+                  <TH>Section</TH>
+                  <TH align="right">Days</TH>
+                  <TH align="right">P</TH>
+                  <TH align="right">A</TH>
+                  <TH align="right">L</TH>
+                  <TH align="right">LV</TH>
+                  <TH align="right">Present %</TH>
+                </tr>
+              </THead>
+              <TBody>
+                {attendanceRows.map((r) => (
+                  <TR key={r.sectionId}>
+                    <TD className="font-medium text-ink">{r.sectionName}</TD>
+                    <TD align="right" numeric>
+                      {r.days}
+                    </TD>
+                    <TD align="right" numeric>
+                      {r.P}
+                    </TD>
+                    <TD align="right" numeric>
+                      {r.A}
+                    </TD>
+                    <TD align="right" numeric>
+                      {r.L}
+                    </TD>
+                    <TD align="right" numeric>
+                      {r.LV}
+                    </TD>
+                    <TD align="right" numeric className="font-semibold">
+                      {r.pct}%
+                    </TD>
+                  </TR>
+                ))}
+              </TBody>
+            </TableWrapper>
           )}
         </div>
       )}
@@ -283,8 +291,10 @@ export function ReportsPage() {
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm text-ink-muted">
-              Net Payment Ledger Total:{' '}
-              <strong className="text-ink">{formatPKR(totalPaymentsLedger)}</strong>
+              Net payment ledger total:{' '}
+              <strong className="text-ink">
+                <Money value={totalPaymentsLedger} />
+              </strong>
             </p>
             <Button
               size="sm"
@@ -298,6 +308,7 @@ export function ReportsPage() {
                 )
               }
             >
+              <Download className="h-4 w-4" />
               Export CSV
             </Button>
           </div>
@@ -307,34 +318,36 @@ export function ReportsPage() {
               description="Generate monthly vouchers in Fees first."
             />
           ) : (
-            <div className="overflow-x-auto rounded-lg border border-border bg-surface">
-              <table className="min-w-full divide-y divide-border text-sm">
-                <thead className="bg-surface-page text-left text-xs font-medium uppercase text-ink-muted">
-                  <tr>
-                    <th className="px-4 py-3">Month</th>
-                    <th className="px-4 py-3 text-right">Vouchers</th>
-                    <th className="px-4 py-3 text-right">Billed</th>
-                    <th className="px-4 py-3 text-right">Collected</th>
-                    <th className="px-4 py-3 text-right">Outstanding</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {feeMonthRows.map((r) => (
-                    <tr key={r.month}>
-                      <td className="px-4 py-2.5 font-medium text-ink">{r.month}</td>
-                      <td className="px-4 py-2.5 text-right font-mono">{r.count}</td>
-                      <td className="px-4 py-2.5 text-right font-mono">{formatPKR(r.billed)}</td>
-                      <td className="px-4 py-2.5 text-right font-mono text-status-success">
-                        {formatPKR(r.paid)}
-                      </td>
-                      <td className="px-4 py-2.5 text-right font-mono text-status-danger">
-                        {formatPKR(r.balance)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <TableWrapper>
+              <THead>
+                <tr>
+                  <TH>Month</TH>
+                  <TH align="right">Vouchers</TH>
+                  <TH align="right">Billed</TH>
+                  <TH align="right">Collected</TH>
+                  <TH align="right">Outstanding</TH>
+                </tr>
+              </THead>
+              <TBody>
+                {feeMonthRows.map((r) => (
+                  <TR key={r.month}>
+                    <TD className="font-medium tabular-nums text-ink">{r.month}</TD>
+                    <TD align="right" numeric>
+                      {r.count}
+                    </TD>
+                    <TD align="right" numeric>
+                      <Money value={r.billed} />
+                    </TD>
+                    <TD align="right" numeric className="text-status-success">
+                      <Money value={r.paid} />
+                    </TD>
+                    <TD align="right" numeric className="text-status-danger">
+                      <Money value={r.balance} />
+                    </TD>
+                  </TR>
+                ))}
+              </TBody>
+            </TableWrapper>
           )}
         </div>
       )}
@@ -342,21 +355,24 @@ export function ReportsPage() {
       {tab === 'results' && (
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <select
-              value={effectiveExamId}
-              onChange={(e) => setSelectedExamId(e.target.value)}
-              className="rounded-md border border-border bg-surface px-3 py-1.5 text-sm text-ink"
-            >
-              {publishedExams.length === 0 ? (
-                <option value="">No published exams</option>
-              ) : (
-                publishedExams.map((e) => (
-                  <option key={e.id} value={e.id}>
-                    {e.name}
-                  </option>
-                ))
-              )}
-            </select>
+            <div className="w-full sm:w-64">
+              <Select
+                aria-label="Published exam"
+                compact
+                value={effectiveExamId}
+                onChange={(e) => setSelectedExamId(e.target.value)}
+              >
+                {publishedExams.length === 0 ? (
+                  <option value="">No published exams</option>
+                ) : (
+                  publishedExams.map((e) => (
+                    <option key={e.id} value={e.id}>
+                      {e.name}
+                    </option>
+                  ))
+                )}
+              </Select>
+            </div>
 
             <Button
               size="sm"
@@ -388,6 +404,7 @@ export function ReportsPage() {
                 )
               }
             >
+              <Download className="h-4 w-4" />
               Export CSV
             </Button>
           </div>
@@ -398,36 +415,41 @@ export function ReportsPage() {
               description="Publish an exam in Exams & Results to view and export its results."
             />
           ) : (
-            <div className="overflow-x-auto rounded-lg border border-border bg-surface">
-              <table className="min-w-full divide-y divide-border text-sm">
-                <thead className="bg-surface-page text-left text-xs font-medium uppercase text-ink-muted">
-                  <tr>
-                    <th className="px-4 py-3">Pos</th>
-                    <th className="px-4 py-3">Student</th>
-                    <th className="px-4 py-3">Section</th>
-                    <th className="px-4 py-3 text-right">Marks</th>
-                    <th className="px-4 py-3 text-right">%</th>
-                    <th className="px-4 py-3">Grade</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {(resultsQuery.data ?? []).map((r) => (
-                    <tr key={r.id}>
-                      <td className="px-4 py-2.5 font-mono font-bold">#{r.position}</td>
-                      <td className="px-4 py-2.5 font-medium text-ink">
-                        {r.studentName} ({r.admissionNo})
-                      </td>
-                      <td className="px-4 py-2.5 text-ink-muted">{r.sectionName}</td>
-                      <td className="px-4 py-2.5 text-right font-mono">
-                        {r.obtainedTotal} / {r.maxTotal}
-                      </td>
-                      <td className="px-4 py-2.5 text-right font-mono">{r.percentage}%</td>
-                      <td className="px-4 py-2.5 font-semibold">{r.grade}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <TableWrapper>
+              <THead>
+                <tr>
+                  <TH>Pos</TH>
+                  <TH>Student</TH>
+                  <TH>Section</TH>
+                  <TH align="right">Marks</TH>
+                  <TH align="right">%</TH>
+                  <TH>Grade</TH>
+                </tr>
+              </THead>
+              <TBody>
+                {(resultsQuery.data ?? []).map((r) => (
+                  <TR key={r.id}>
+                    <TD className="font-mono font-bold tabular-nums text-primary">#{r.position}</TD>
+                    <TD className="font-medium text-ink">
+                      {r.studentName}{' '}
+                      <span className="font-mono text-xs font-normal text-ink-muted">
+                        ({r.admissionNo})
+                      </span>
+                    </TD>
+                    <TD className="text-ink-muted">{r.sectionName}</TD>
+                    <TD align="right" numeric>
+                      {r.obtainedTotal} / {r.maxTotal}
+                    </TD>
+                    <TD align="right" numeric>
+                      {r.percentage}%
+                    </TD>
+                    <TD>
+                      <Badge variant="brand">{r.grade}</Badge>
+                    </TD>
+                  </TR>
+                ))}
+              </TBody>
+            </TableWrapper>
           )}
         </div>
       )}

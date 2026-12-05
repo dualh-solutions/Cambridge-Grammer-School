@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import { BACKUP_COLLECTIONS } from '@shared/schemas/promotion';
+import { CheckCircle2, Database, Download, RotateCcw, ShieldCheck } from 'lucide-react';
 import { apiPost } from '../../lib/apiClient';
 import { toast } from '../../lib/toast';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
+import { Card, CardBody, CardHeader, PageHeader } from '../../components/ui/Card';
+import { TableWrapper, TBody, TD, TH, THead, TR } from '../../components/ui/DataTable';
 import { ConfirmDialog } from '../../components/ui/Modal';
 
 type ExportPageResponse = {
@@ -189,135 +192,161 @@ export function BackupPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-xl font-semibold text-ink">Backup, Restore & Hardening</h1>
-        <p className="mt-1 text-sm text-ink-muted">
-          Export full Firestore snapshots with an R2 key manifest, or dry-run and restore from a
-          backup file.
-        </p>
-      </div>
+      <PageHeader
+        title="Backup, restore & hardening"
+        description="Export full Firestore snapshots with an R2 key manifest, or dry-run and restore from a backup file."
+      />
 
       {/* Export card */}
-      <div className="rounded-lg border border-border bg-surface p-5">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h2 className="text-base font-semibold text-ink">Export Full Backup</h2>
-            <p className="mt-1 text-xs text-ink-muted">
-              Pages through all {BACKUP_COLLECTIONS.length} collections and includes the R2 object
-              key manifest.
-            </p>
-            {exportStatus && (
-              <p className="mt-2 text-xs font-medium text-primary">{exportStatus}</p>
-            )}
-            {lastExportCount !== null && !exporting && (
-              <p className="mt-2 text-xs text-status-success">
-                Last export completed: {lastExportCount} total documents.
+      <Card>
+        <CardBody className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-start gap-3.5">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary">
+              <Database className="h-5 w-5" />
+            </div>
+            <div>
+              <h2 className="text-base font-semibold text-ink">Export full backup</h2>
+              <p className="mt-0.5 text-xs text-ink-muted">
+                Pages through all {BACKUP_COLLECTIONS.length} collections and includes the R2 object
+                key manifest.
               </p>
-            )}
+              {exportStatus && (
+                <p className="mt-2 text-xs font-medium text-primary">{exportStatus}</p>
+              )}
+              {lastExportCount !== null && !exporting && (
+                <p className="mt-2 text-xs font-medium text-status-success">
+                  Last export completed: {lastExportCount} total documents.
+                </p>
+              )}
+            </div>
           </div>
           <Button loading={exporting} onClick={() => void handleExportBackup()}>
-            Export Backup JSON
+            <Download className="h-4 w-4" />
+            Export backup JSON
           </Button>
-        </div>
-      </div>
+        </CardBody>
+      </Card>
 
       {/* Restore card */}
-      <div className="space-y-4 rounded-lg border border-border bg-surface p-5">
-        <div>
-          <h2 className="text-base font-semibold text-ink">Restore from Backup (Guarded)</h2>
-          <p className="mt-1 text-xs text-ink-muted">
-            Always run a dry-run preview first. Test restores in the <strong>dev</strong> Firebase
-            project before touching production.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3">
-          <input
-            type="file"
-            accept="application/json,.json"
-            onChange={(e) => void handleFileSelected(e)}
-            className="text-sm text-ink"
-          />
-          {bundle && (
-            <>
-              <Button
-                size="sm"
-                variant="secondary"
-                disabled={restoring}
-                onClick={() => void runDryRun()}
-              >
-                1. Run Dry-Run Preview
-              </Button>
-              <Button
-                size="sm"
-                variant="danger"
-                disabled={!dryRunRows || restoring}
-                loading={restoring}
-                onClick={() => setConfirmRestoreOpen(true)}
-              >
-                2. Restore Now
-              </Button>
-            </>
-          )}
-        </div>
-
-        {restoreProgress && <p className="text-xs font-medium text-primary">{restoreProgress}</p>}
-
-        {dryRunRows && (
-          <div className="overflow-x-auto rounded border border-border">
-            <table className="min-w-full divide-y divide-border text-xs">
-              <thead className="bg-surface-page text-left uppercase text-ink-muted">
-                <tr>
-                  <th className="px-3 py-2">Collection</th>
-                  <th className="px-3 py-2 text-right">Backup Docs</th>
-                  <th className="px-3 py-2 text-right">New</th>
-                  <th className="px-3 py-2 text-right">Existing (Merge)</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {dryRunRows.map((r) => (
-                  <tr key={r.collection}>
-                    <td className="px-3 py-1.5 font-mono text-ink">{r.collection}</td>
-                    <td className="px-3 py-1.5 text-right font-mono">{r.total}</td>
-                    <td className="px-3 py-1.5 text-right font-mono text-status-success">
-                      {r.newCount}
-                    </td>
-                    <td className="px-3 py-1.5 text-right font-mono text-ink-muted">
-                      {r.existingCount}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+      <Card variant="danger-zone">
+        <CardHeader
+          title="Restore from backup (guarded)"
+          description="Always run a dry-run preview first. Test restores in the dev Firebase project before touching production."
+        />
+        <CardBody className="space-y-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <input
+              type="file"
+              accept="application/json,.json"
+              onChange={(e) => void handleFileSelected(e)}
+              className="text-sm text-ink file:mr-3 file:rounded-lg file:border file:border-border file:bg-surface file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-ink hover:file:bg-surface-page"
+            />
+            {bundle && (
+              <>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={restoring}
+                  onClick={() => void runDryRun()}
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  1. Run dry-run preview
+                </Button>
+                <Button
+                  size="sm"
+                  variant="danger"
+                  disabled={!dryRunRows || restoring}
+                  loading={restoring}
+                  onClick={() => setConfirmRestoreOpen(true)}
+                >
+                  2. Restore now
+                </Button>
+              </>
+            )}
           </div>
-        )}
-      </div>
+
+          {restoreProgress && <p className="text-xs font-medium text-primary">{restoreProgress}</p>}
+
+          {dryRunRows && (
+            <div className="space-y-2 rounded-xl border border-status-info/30 bg-status-info-soft p-3">
+              <p className="text-xs font-semibold text-status-info">
+                Dry-run preview — review document counts before restoring:
+              </p>
+              <TableWrapper>
+                <THead>
+                  <tr>
+                    <TH>Collection</TH>
+                    <TH align="right">Backup docs</TH>
+                    <TH align="right">New</TH>
+                    <TH align="right">Existing (merge)</TH>
+                  </tr>
+                </THead>
+                <TBody>
+                  {dryRunRows.map((r) => (
+                    <TR key={r.collection}>
+                      <TD className="font-mono text-xs text-ink">{r.collection}</TD>
+                      <TD align="right" numeric>
+                        {r.total}
+                      </TD>
+                      <TD align="right" numeric className="text-status-success">
+                        {r.newCount}
+                      </TD>
+                      <TD align="right" numeric className="text-ink-muted">
+                        {r.existingCount}
+                      </TD>
+                    </TR>
+                  ))}
+                </TBody>
+              </TableWrapper>
+            </div>
+          )}
+        </CardBody>
+      </Card>
 
       {/* Hardening checklist */}
-      <div className="rounded-lg border border-border bg-surface p-5">
-        <h2 className="text-base font-semibold text-ink">Production Hardening Checklist</h2>
-        <ul className="mt-3 space-y-2 text-sm text-ink">
-          <li className="flex items-center gap-2">
-            <Badge variant="success">OK</Badge>
-            Security headers (`CSP`, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`) active
-            in `vercel.json`.
-          </li>
-          <li className="flex items-center gap-2">
-            <Badge variant="success">OK</Badge>
-            All privileged writes (users, attendance, fees, publishedResults, promotion, restore)
-            routed via `/api/*`.
-          </li>
-          <li className="flex items-center gap-2">
-            <Badge variant="info">Check</Badge>
-            Deploy updated `firestore.rules` to Firebase Console for both `dev` and `prod` projects.
-          </li>
-          <li className="flex items-center gap-2">
-            <Badge variant="info">Check</Badge>
-            Add production & preview Vercel domains to Firebase Auth → Authorized domains and R2
-            CORS.
-          </li>
-        </ul>
-      </div>
+      <Card>
+        <CardHeader
+          title="Production hardening checklist"
+          actions={
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-status-success-soft text-status-success">
+              <ShieldCheck className="h-4 w-4" />
+            </div>
+          }
+        />
+        <CardBody>
+          <ul className="space-y-2.5 text-sm text-ink">
+            <li className="flex items-start gap-2.5">
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-status-success" />
+              <span>
+                Security headers (<code>CSP</code>, <code>X-Frame-Options: DENY</code>,{' '}
+                <code>nosniff</code>, <code>Referrer-Policy</code>) active in{' '}
+                <code>vercel.json</code>.
+              </span>
+            </li>
+            <li className="flex items-start gap-2.5">
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-status-success" />
+              <span>
+                All privileged writes (users, attendance, fees, publishedResults, promotion,
+                restore) routed via <code>/api/*</code>.
+              </span>
+            </li>
+            <li className="flex items-start gap-2.5">
+              <Badge variant="info">Check</Badge>
+              <span>
+                Deploy updated <code>firestore.rules</code> to Firebase Console for both{' '}
+                <code>dev</code> and <code>prod</code> projects.
+              </span>
+            </li>
+            <li className="flex items-start gap-2.5">
+              <Badge variant="info">Check</Badge>
+              <span>
+                Add production &amp; preview Vercel domains to Firebase Auth → Authorized domains
+                and R2 CORS.
+              </span>
+            </li>
+          </ul>
+        </CardBody>
+      </Card>
 
       <ConfirmDialog
         open={confirmRestoreOpen}

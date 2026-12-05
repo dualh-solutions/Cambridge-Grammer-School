@@ -16,12 +16,16 @@ import {
 } from '@shared/schemas/setup';
 import type { AcademicSession, SchoolClass, Section, Subject, Teacher } from '@shared/types';
 import { normalizeId } from '@shared/ids';
+import { ArrowRight, BookOpen, Calendar, Layers, Plus, Sparkles } from 'lucide-react';
 import { useTeachers } from '../people/usePeopleQueries';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
+import { PageHeader } from '../../components/ui/Card';
+import { TableWrapper, Tabs, TBody, TD, TH, THead, TR } from '../../components/ui/DataTable';
+import { Select } from '../../components/ui/FormControls';
 import { Input } from '../../components/ui/Input';
 import { ConfirmDialog, Modal } from '../../components/ui/Modal';
-import { SkeletonRows } from '../../components/ui/Skeleton';
+import { TableSkeleton } from '../../components/ui/Skeleton';
 import { EmptyState, ErrorState } from '../../components/ui/States';
 import {
   useAssignSectionSubject,
@@ -140,7 +144,7 @@ export function ClassesSessionsPage() {
     return (
       <div className="space-y-4">
         <div className="h-8 w-56 rounded bg-border/60" />
-        <SkeletonRows rows={6} />
+        <TableSkeleton rows={6} />
       </div>
     );
   }
@@ -165,75 +169,62 @@ export function ClassesSessionsPage() {
     );
   }
 
-  const tabs: Array<{ id: TabId; label: string; count?: number }> = [
-    { id: 'sections', label: 'Sections & Subjects', count: sections.length },
-    { id: 'sessions', label: 'Sessions', count: sessions.length },
-    { id: 'classes', label: 'Classes', count: classes.length },
-    { id: 'subjects', label: 'Subject Catalogue', count: subjects.length },
+  const tabs: Array<{ id: TabId; label: string; count?: number; icon: React.ReactNode }> = [
+    {
+      id: 'sections',
+      label: 'Sections & subjects',
+      count: sections.length,
+      icon: <Layers className="h-4 w-4" />,
+    },
+    {
+      id: 'sessions',
+      label: 'Sessions',
+      count: sessions.length,
+      icon: <Calendar className="h-4 w-4" />,
+    },
+    {
+      id: 'classes',
+      label: 'Classes',
+      count: classes.length,
+      icon: <Layers className="h-4 w-4" />,
+    },
+    {
+      id: 'subjects',
+      label: 'Subject catalogue',
+      count: subjects.length,
+      icon: <BookOpen className="h-4 w-4" />,
+    },
   ];
 
   return (
     <div className="space-y-6">
-      {/* Header + Session switcher */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-xl font-semibold text-ink">Classes & Sessions</h1>
-          <p className="mt-1 text-sm text-ink-muted">
-            Configure academic sessions, class levels, sections, and subject assignments.
-          </p>
-        </div>
+      <PageHeader
+        title="Classes & sessions"
+        description="Configure academic sessions, class levels, sections, and subject assignments."
+        actions={
+          <div className="w-full sm:w-56">
+            <Select
+              id="session-switcher"
+              aria-label="Academic session"
+              compact
+              value={selectedSessionId}
+              onChange={(e) => setSelectedSessionId(e.target.value)}
+            >
+              {sessions.length === 0 ? (
+                <option value="">No sessions yet</option>
+              ) : (
+                sessions.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name} {s.isCurrent ? '(Current)' : ''}
+                  </option>
+                ))
+              )}
+            </Select>
+          </div>
+        }
+      />
 
-        <div className="flex items-center gap-2">
-          <label htmlFor="session-switcher" className="text-xs font-medium text-ink-muted">
-            Session:
-          </label>
-          <select
-            id="session-switcher"
-            value={selectedSessionId}
-            onChange={(e) => setSelectedSessionId(e.target.value)}
-            className="rounded-md border border-border bg-surface px-3 py-1.5 text-sm text-ink focus:outline focus:outline-2 focus:outline-primary"
-          >
-            {sessions.length === 0 ? (
-              <option value="">No sessions yet</option>
-            ) : (
-              sessions.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name} {s.isCurrent ? '(Current)' : ''}
-                </option>
-              ))
-            )}
-          </select>
-        </div>
-      </div>
-
-      {/* Tabs */}
-      <div className="border-b border-border">
-        <nav className="-mb-px flex gap-4 overflow-x-auto" aria-label="Setup sections">
-          {tabs.map((t) => {
-            const active = tab === t.id;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setTab(t.id)}
-                className={[
-                  'whitespace-nowrap border-b-2 px-1 py-2.5 text-sm font-medium transition-colors',
-                  active
-                    ? 'border-primary text-primary'
-                    : 'border-transparent text-ink-muted hover:border-border hover:text-ink',
-                ].join(' ')}
-              >
-                {t.label}
-                {typeof t.count === 'number' && (
-                  <span className="ml-1.5 rounded-full bg-surface-page px-2 py-0.5 text-xs text-ink-muted">
-                    {t.count}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </nav>
-      </div>
+      <Tabs tabs={tabs} active={tab} onChange={setTab} aria-label="Setup sections" />
 
       {/* Tab 1: Sections & Assignments */}
       {tab === 'sections' && (
@@ -257,115 +248,115 @@ export function ClassesSessionsPage() {
             <>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <label htmlFor="sections-session" className="text-sm text-ink-muted">
-                    Sections for session:
-                  </label>
-                  <select
-                    id="sections-session"
-                    value={selectedSessionId}
-                    onChange={(e) => setSelectedSessionId(e.target.value)}
-                    className="rounded-md border border-border bg-surface px-3 py-1.5 text-sm font-medium text-ink"
-                  >
-                    {sessions.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name} {s.isCurrent ? '(Current)' : ''}
-                      </option>
-                    ))}
-                  </select>
+                  <span className="text-sm text-ink-muted">Sections for session:</span>
+                  <div className="w-48">
+                    <Select
+                      id="sections-session"
+                      aria-label="Sections for session"
+                      compact
+                      value={selectedSessionId}
+                      onChange={(e) => setSelectedSessionId(e.target.value)}
+                    >
+                      {sessions.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.name} {s.isCurrent ? '(Current)' : ''}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
                 </div>
                 <Button size="sm" onClick={() => setSectionModal({ open: true })}>
-                  + Add Section
+                  <Plus className="h-4 w-4" />
+                  Add section
                 </Button>
               </div>
 
               {sectionsQuery.isLoading ? (
-                <SkeletonRows rows={5} />
+                <TableSkeleton rows={5} />
               ) : sortedSections.length === 0 ? (
                 <EmptyState
                   title="No sections in this session yet"
                   description="Add sections (e.g. Grade 5-A, Grade 5-B) and assign subjects."
                   action={{
-                    label: '+ Add Section',
+                    label: 'Add section',
                     onClick: () => setSectionModal({ open: true }),
                   }}
                 />
               ) : (
-                <div className="overflow-x-auto rounded-lg border border-border bg-surface">
-                  <table className="min-w-full divide-y divide-border text-sm">
-                    <thead className="bg-surface-page text-left text-xs font-medium uppercase text-ink-muted">
-                      <tr>
-                        <th className="px-4 py-3">Section</th>
-                        <th className="px-4 py-3">Class</th>
-                        <th className="px-4 py-3">Class Teacher</th>
-                        <th className="px-4 py-3">Capacity</th>
-                        <th className="px-4 py-3">Subjects</th>
-                        <th className="px-4 py-3 text-right">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border">
-                      {sortedSections.map((sec) => {
-                        const assigned = subjectsBySection.get(sec.id) ?? [];
-                        return (
-                          <tr key={sec.id} className="hover:bg-surface-page/50">
-                            <td className="px-4 py-3 font-medium text-ink">{sec.displayName}</td>
-                            <td className="px-4 py-3 text-ink-muted">
-                              {classMap.get(sec.classId)?.name ?? sec.classId}
-                            </td>
-                            <td className="px-4 py-3 text-ink">
-                              {sec.classTeacherId
-                                ? (() => {
-                                    const t = teacherMap.get(normalizeId(sec.classTeacherId));
-                                    return t
-                                      ? `${t.fullName} (${t.employeeId})`
-                                      : sec.classTeacherId;
-                                  })()
-                                : '—'}
-                            </td>
-                            <td className="px-4 py-3 text-ink">{sec.capacity}</td>
-                            <td className="px-4 py-3">
-                              <button
-                                type="button"
-                                onClick={() => setAssignModalSection(sec)}
-                                className="inline-flex items-center gap-1 rounded-md bg-primary-soft px-2.5 py-1 text-xs font-medium text-primary hover:opacity-80"
+                <TableWrapper>
+                  <THead>
+                    <tr>
+                      <TH>Section</TH>
+                      <TH>Class</TH>
+                      <TH>Class teacher</TH>
+                      <TH align="right">Capacity</TH>
+                      <TH>Subjects</TH>
+                      <TH align="right">Actions</TH>
+                    </tr>
+                  </THead>
+                  <TBody>
+                    {sortedSections.map((sec) => {
+                      const assigned = subjectsBySection.get(sec.id) ?? [];
+                      return (
+                        <TR key={sec.id}>
+                          <TD className="font-medium text-ink">{sec.displayName}</TD>
+                          <TD className="text-ink-muted">
+                            {classMap.get(sec.classId)?.name ?? sec.classId}
+                          </TD>
+                          <TD className="text-ink">
+                            {sec.classTeacherId
+                              ? (() => {
+                                  const t = teacherMap.get(normalizeId(sec.classTeacherId));
+                                  return t ? `${t.fullName} (${t.employeeId})` : sec.classTeacherId;
+                                })()
+                              : '—'}
+                          </TD>
+                          <TD align="right" numeric className="text-ink">
+                            {sec.capacity}
+                          </TD>
+                          <TD>
+                            <button
+                              type="button"
+                              onClick={() => setAssignModalSection(sec)}
+                              className="inline-flex items-center gap-1 rounded-md bg-primary-50 px-2.5 py-1 text-xs font-medium text-primary transition-colors hover:bg-primary-100"
+                            >
+                              {assigned.length} {assigned.length === 1 ? 'subject' : 'subjects'} ·
+                              Manage
+                            </button>
+                          </TD>
+                          <TD align="right">
+                            <div className="inline-flex items-center gap-1.5">
+                              <Button
+                                variant="secondary"
+                                size="sm"
+                                onClick={() => setSectionModal({ open: true, editing: sec })}
                               >
-                                {assigned.length} {assigned.length === 1 ? 'subject' : 'subjects'} ·
-                                Manage
-                              </button>
-                            </td>
-                            <td className="px-4 py-3 text-right">
-                              <div className="inline-flex items-center gap-2">
-                                <Button
-                                  variant="secondary"
-                                  size="sm"
-                                  onClick={() => setSectionModal({ open: true, editing: sec })}
-                                >
-                                  Edit
-                                </Button>
-                                <Button
-                                  variant="danger"
-                                  size="sm"
-                                  onClick={() =>
-                                    setConfirmDelete({
-                                      title: `Delete ${sec.displayName}?`,
-                                      message:
-                                        'This removes the section. Blocked if subjects are still assigned.',
-                                      onConfirm: () => {
-                                        deleteSectionMut.mutate(sec.id);
-                                        setConfirmDelete(null);
-                                      },
-                                    })
-                                  }
-                                >
-                                  Delete
-                                </Button>
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
+                                Edit
+                              </Button>
+                              <Button
+                                variant="danger-outline"
+                                size="sm"
+                                onClick={() =>
+                                  setConfirmDelete({
+                                    title: `Delete ${sec.displayName}?`,
+                                    message:
+                                      'This removes the section. Blocked if subjects are still assigned.',
+                                    onConfirm: () => {
+                                      deleteSectionMut.mutate(sec.id);
+                                      setConfirmDelete(null);
+                                    },
+                                  })
+                                }
+                              >
+                                Delete
+                              </Button>
+                            </div>
+                          </TD>
+                        </TR>
+                      );
+                    })}
+                  </TBody>
+                </TableWrapper>
               )}
             </>
           )}
@@ -382,12 +373,14 @@ export function ClassesSessionsPage() {
             <div className="flex items-center gap-2">
               <Link
                 to="/admin/promotion"
-                className="rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-ink hover:bg-surface-page"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-surface px-3 text-xs font-medium text-ink transition-colors hover:bg-surface-page"
               >
-                End-of-Session Promotion →
+                End-of-session promotion
+                <ArrowRight className="h-3.5 w-3.5" />
               </Link>
               <Button size="sm" onClick={() => setSessionModal({ open: true })}>
-                + Add Session
+                <Plus className="h-4 w-4" />
+                Add session
               </Button>
             </div>
           </div>
@@ -396,77 +389,80 @@ export function ClassesSessionsPage() {
             <EmptyState
               title="No academic sessions"
               description="Create your first academic session (e.g. 2026-27)."
-              action={{ label: '+ Add Session', onClick: () => setSessionModal({ open: true }) }}
+              action={{ label: 'Add session', onClick: () => setSessionModal({ open: true }) }}
             />
           ) : (
-            <div className="overflow-x-auto rounded-lg border border-border bg-surface">
-              <table className="min-w-full divide-y divide-border text-sm">
-                <thead className="bg-surface-page text-left text-xs font-medium uppercase text-ink-muted">
-                  <tr>
-                    <th className="px-4 py-3">Session</th>
-                    <th className="px-4 py-3">Dates</th>
-                    <th className="px-4 py-3">Status</th>
-                    <th className="px-4 py-3 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {sessions.map((s) => (
-                    <tr key={s.id} className="hover:bg-surface-page/50">
-                      <td className="px-4 py-3 font-medium text-ink">
-                        {s.name} {s.isCurrent && <Badge variant="success">Current</Badge>}
-                      </td>
-                      <td className="px-4 py-3 text-ink-muted">
-                        {s.startDate} → {s.endDate}
-                      </td>
-                      <td className="px-4 py-3">
-                        <Badge variant={s.status === 'active' ? 'info' : 'neutral'}>
-                          {s.status}
-                        </Badge>
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <div className="inline-flex items-center gap-2">
-                          {!s.isCurrent && (
-                            <Button
-                              variant="secondary"
-                              size="sm"
-                              loading={setCurrentSessionMut.isPending}
-                              onClick={() => setCurrentSessionMut.mutate(s.id)}
-                            >
-                              Set current
-                            </Button>
-                          )}
+            <TableWrapper>
+              <THead>
+                <tr>
+                  <TH>Session</TH>
+                  <TH>Dates</TH>
+                  <TH>Status</TH>
+                  <TH align="right">Actions</TH>
+                </tr>
+              </THead>
+              <TBody>
+                {sessions.map((s) => (
+                  <TR key={s.id}>
+                    <TD className="font-medium text-ink">
+                      <span className="inline-flex items-center gap-2">
+                        {s.name}
+                        {s.isCurrent && (
+                          <Badge variant="success" dot>
+                            Current
+                          </Badge>
+                        )}
+                      </span>
+                    </TD>
+                    <TD className="tabular-nums text-ink-muted">
+                      {s.startDate} → {s.endDate}
+                    </TD>
+                    <TD>
+                      <Badge variant={s.status === 'active' ? 'info' : 'neutral'}>{s.status}</Badge>
+                    </TD>
+                    <TD align="right">
+                      <div className="inline-flex items-center gap-1.5">
+                        {!s.isCurrent && (
                           <Button
                             variant="secondary"
                             size="sm"
-                            onClick={() => setSessionModal({ open: true, editing: s })}
+                            loading={setCurrentSessionMut.isPending}
+                            onClick={() => setCurrentSessionMut.mutate(s.id)}
                           >
-                            Edit
+                            Set current
                           </Button>
-                          <Button
-                            variant="danger"
-                            size="sm"
-                            disabled={s.isCurrent}
-                            onClick={() =>
-                              setConfirmDelete({
-                                title: `Delete session ${s.name}?`,
-                                message:
-                                  'Sessions with existing sections or marked as current cannot be deleted.',
-                                onConfirm: () => {
-                                  deleteSessionMut.mutate(s.id);
-                                  setConfirmDelete(null);
-                                },
-                              })
-                            }
-                          >
-                            Delete
-                          </Button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                        )}
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => setSessionModal({ open: true, editing: s })}
+                        >
+                          Edit
+                        </Button>
+                        <Button
+                          variant="danger-outline"
+                          size="sm"
+                          disabled={s.isCurrent}
+                          onClick={() =>
+                            setConfirmDelete({
+                              title: `Delete session ${s.name}?`,
+                              message:
+                                'Sessions with existing sections or marked as current cannot be deleted.',
+                              onConfirm: () => {
+                                deleteSessionMut.mutate(s.id);
+                                setConfirmDelete(null);
+                              },
+                            })
+                          }
+                        >
+                          Delete
+                        </Button>
+                      </div>
+                    </TD>
+                  </TR>
+                ))}
+              </TBody>
+            </TableWrapper>
           )}
         </div>
       )}
@@ -485,10 +481,12 @@ export function ClassesSessionsPage() {
                 loading={seedClassesMut.isPending}
                 onClick={() => seedClassesMut.mutate()}
               >
+                <Sparkles className="h-3.5 w-3.5" />
                 Seed Playgroup–Grade 10
               </Button>
               <Button size="sm" onClick={() => setClassModal({ open: true })}>
-                + Add Class
+                <Plus className="h-4 w-4" />
+                Add class
               </Button>
             </div>
           </div>
@@ -503,63 +501,63 @@ export function ClassesSessionsPage() {
               }}
             />
           ) : (
-            <div className="overflow-x-auto rounded-lg border border-border bg-surface">
-              <table className="min-w-full divide-y divide-border text-sm">
-                <thead className="bg-surface-page text-left text-xs font-medium uppercase text-ink-muted">
-                  <tr>
-                    <th className="px-4 py-3">Order</th>
-                    <th className="px-4 py-3">Name</th>
-                    <th className="px-4 py-3">Slug ID</th>
-                    <th className="px-4 py-3">Electives</th>
-                    <th className="px-4 py-3 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {classes.map((c) => (
-                    <tr key={c.id} className="hover:bg-surface-page/50">
-                      <td className="px-4 py-3 text-ink-muted">{c.order}</td>
-                      <td className="px-4 py-3 font-medium text-ink">{c.name}</td>
-                      <td className="px-4 py-3 font-mono text-xs text-ink-muted">{c.id}</td>
-                      <td className="px-4 py-3">
-                        {c.hasElectives ? (
-                          <Badge variant="info">Has electives</Badge>
-                        ) : (
-                          <span className="text-xs text-ink-muted">Core only</span>
-                        )}
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <div className="inline-flex items-center gap-2">
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            onClick={() => setClassModal({ open: true, editing: c })}
-                          >
-                            Edit
-                          </Button>
-                          <Button
-                            variant="danger"
-                            size="sm"
-                            onClick={() =>
-                              setConfirmDelete({
-                                title: `Delete ${c.name}?`,
-                                message:
-                                  'Blocked automatically if any section exists for this class.',
-                                onConfirm: () => {
-                                  deleteClassMut.mutate(c.id);
-                                  setConfirmDelete(null);
-                                },
-                              })
-                            }
-                          >
-                            Delete
-                          </Button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <TableWrapper>
+              <THead>
+                <tr>
+                  <TH>Order</TH>
+                  <TH>Name</TH>
+                  <TH>Slug ID</TH>
+                  <TH>Electives</TH>
+                  <TH align="right">Actions</TH>
+                </tr>
+              </THead>
+              <TBody>
+                {classes.map((c) => (
+                  <TR key={c.id}>
+                    <TD numeric className="text-ink-muted">
+                      {c.order}
+                    </TD>
+                    <TD className="font-medium text-ink">{c.name}</TD>
+                    <TD className="font-mono text-xs text-ink-muted">{c.id}</TD>
+                    <TD>
+                      {c.hasElectives ? (
+                        <Badge variant="info">Has electives</Badge>
+                      ) : (
+                        <span className="text-xs text-ink-muted">Core only</span>
+                      )}
+                    </TD>
+                    <TD align="right">
+                      <div className="inline-flex items-center gap-1.5">
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => setClassModal({ open: true, editing: c })}
+                        >
+                          Edit
+                        </Button>
+                        <Button
+                          variant="danger-outline"
+                          size="sm"
+                          onClick={() =>
+                            setConfirmDelete({
+                              title: `Delete ${c.name}?`,
+                              message:
+                                'Blocked automatically if any section exists for this class.',
+                              onConfirm: () => {
+                                deleteClassMut.mutate(c.id);
+                                setConfirmDelete(null);
+                              },
+                            })
+                          }
+                        >
+                          Delete
+                        </Button>
+                      </div>
+                    </TD>
+                  </TR>
+                ))}
+              </TBody>
+            </TableWrapper>
           )}
         </div>
       )}
@@ -572,7 +570,8 @@ export function ClassesSessionsPage() {
               Define subjects once, then assign them to sections.
             </p>
             <Button size="sm" onClick={() => setSubjectModal({ open: true })}>
-              + Add Subject
+              <Plus className="h-4 w-4" />
+              Add subject
             </Button>
           </div>
 
@@ -580,63 +579,59 @@ export function ClassesSessionsPage() {
             <EmptyState
               title="No subjects yet"
               description="Add subjects like Mathematics, English, Urdu, Physics, etc."
-              action={{ label: '+ Add Subject', onClick: () => setSubjectModal({ open: true }) }}
+              action={{ label: 'Add subject', onClick: () => setSubjectModal({ open: true }) }}
             />
           ) : (
-            <div className="overflow-x-auto rounded-lg border border-border bg-surface">
-              <table className="min-w-full divide-y divide-border text-sm">
-                <thead className="bg-surface-page text-left text-xs font-medium uppercase text-ink-muted">
-                  <tr>
-                    <th className="px-4 py-3">Code</th>
-                    <th className="px-4 py-3">Name</th>
-                    <th className="px-4 py-3">Type</th>
-                    <th className="px-4 py-3 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {subjects.map((subj) => (
-                    <tr key={subj.id} className="hover:bg-surface-page/50">
-                      <td className="px-4 py-3 font-mono text-xs font-medium text-ink">
-                        {subj.code}
-                      </td>
-                      <td className="px-4 py-3 font-medium text-ink">{subj.name}</td>
-                      <td className="px-4 py-3">
-                        <Badge variant={subj.isElective ? 'warning' : 'neutral'}>
-                          {subj.isElective ? 'Elective' : 'Core'}
-                        </Badge>
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <div className="inline-flex items-center gap-2">
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            onClick={() => setSubjectModal({ open: true, editing: subj })}
-                          >
-                            Edit
-                          </Button>
-                          <Button
-                            variant="danger"
-                            size="sm"
-                            onClick={() =>
-                              setConfirmDelete({
-                                title: `Delete ${subj.name}?`,
-                                message: 'Blocked automatically if assigned to any section.',
-                                onConfirm: () => {
-                                  deleteSubjectMut.mutate(subj.id);
-                                  setConfirmDelete(null);
-                                },
-                              })
-                            }
-                          >
-                            Delete
-                          </Button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <TableWrapper>
+              <THead>
+                <tr>
+                  <TH>Code</TH>
+                  <TH>Name</TH>
+                  <TH>Type</TH>
+                  <TH align="right">Actions</TH>
+                </tr>
+              </THead>
+              <TBody>
+                {subjects.map((subj) => (
+                  <TR key={subj.id}>
+                    <TD className="font-mono text-xs font-medium text-ink">{subj.code}</TD>
+                    <TD className="font-medium text-ink">{subj.name}</TD>
+                    <TD>
+                      <Badge variant={subj.isElective ? 'warning' : 'neutral'}>
+                        {subj.isElective ? 'Elective' : 'Core'}
+                      </Badge>
+                    </TD>
+                    <TD align="right">
+                      <div className="inline-flex items-center gap-1.5">
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => setSubjectModal({ open: true, editing: subj })}
+                        >
+                          Edit
+                        </Button>
+                        <Button
+                          variant="danger-outline"
+                          size="sm"
+                          onClick={() =>
+                            setConfirmDelete({
+                              title: `Delete ${subj.name}?`,
+                              message: 'Blocked automatically if assigned to any section.',
+                              onConfirm: () => {
+                                deleteSubjectMut.mutate(subj.id);
+                                setConfirmDelete(null);
+                              },
+                            })
+                          }
+                        >
+                          Delete
+                        </Button>
+                      </div>
+                    </TD>
+                  </TR>
+                ))}
+              </TBody>
+            </TableWrapper>
           )}
         </div>
       )}
