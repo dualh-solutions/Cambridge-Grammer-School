@@ -4,18 +4,28 @@
  * Reads from `studentAttendance` documents (student can only read their own).
  */
 import { useMemo, useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useAuth } from '../auth/useAuth';
 import { useSchoolSettings } from '../setup/useSetupQueries';
 import { useStudentAllAttendance } from './useAttendanceQueries';
-import { SkeletonRows } from '../../components/ui/Skeleton';
+import { Button } from '../../components/ui/Button';
+import { Card, CardBody, PageHeader } from '../../components/ui/Card';
+import { CalendarSkeleton } from '../../components/ui/Skeleton';
 import { EmptyState, ErrorState } from '../../components/ui/States';
 import type { AttendanceStatus } from '@shared/types';
 
+const STATUS_CELL: Record<AttendanceStatus, string> = {
+  P: 'bg-status-success-soft text-status-success border-status-success/20',
+  A: 'bg-status-danger-soft text-status-danger border-status-danger/20',
+  L: 'bg-status-warning-soft text-status-warning border-status-warning/20',
+  LV: 'bg-status-info-soft text-status-info border-status-info/20',
+};
+
 const STATUS_DOT: Record<AttendanceStatus, string> = {
-  P: 'bg-green-500',
-  A: 'bg-red-500',
-  L: 'bg-yellow-500',
-  LV: 'bg-blue-500',
+  P: 'bg-status-success',
+  A: 'bg-status-danger',
+  L: 'bg-status-warning',
+  LV: 'bg-status-info',
 };
 
 const STATUS_LABELS: Record<AttendanceStatus, string> = {
@@ -90,7 +100,7 @@ export function StudentAttendancePage() {
     year > now.getFullYear() || (year === now.getFullYear() && month >= now.getMonth() + 1);
 
   if (schoolQuery.isLoading || attendanceQuery.isLoading) {
-    return <SkeletonRows rows={8} />;
+    return <CalendarSkeleton />;
   }
 
   if (schoolQuery.isError || attendanceQuery.isError) {
@@ -113,57 +123,61 @@ export function StudentAttendancePage() {
   const percentage =
     doc && doc.workingDays > 0 ? Math.round((doc.present / doc.workingDays) * 100) : null;
 
+  const todayYear = now.getFullYear();
+  const todayMonth = now.getMonth() + 1;
+  const todayDay = now.getDate();
+
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div>
-        <h1 className="text-xl font-semibold text-ink">My Attendance</h1>
-        <p className="mt-1 text-sm text-ink-muted">Monthly attendance calendar</p>
-      </div>
-
-      {/* Month navigator */}
-      <div className="flex items-center justify-between">
-        <button
-          type="button"
-          onClick={prevMonth}
-          className="rounded border border-border bg-surface px-3 py-1.5 text-sm text-ink hover:bg-surface-page"
-        >
-          ← Prev
-        </button>
-        <h2 className="text-base font-semibold text-ink">
-          {MONTH_NAMES[month - 1]} {year}
-        </h2>
-        <button
-          type="button"
-          onClick={nextMonth}
-          disabled={isCurrentOrFuture}
-          className="rounded border border-border bg-surface px-3 py-1.5 text-sm text-ink hover:bg-surface-page disabled:opacity-50"
-        >
-          Next →
-        </button>
-      </div>
+      <PageHeader
+        title="My attendance"
+        description="Monthly attendance calendar and summary"
+        actions={
+          <div className="flex items-center gap-2">
+            <Button variant="secondary" size="sm" onClick={prevMonth} aria-label="Previous month">
+              <ChevronLeft className="h-4 w-4" />
+              Prev
+            </Button>
+            <span className="min-w-[140px] text-center text-sm font-semibold text-ink">
+              {MONTH_NAMES[month - 1]} {year}
+            </span>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={nextMonth}
+              disabled={isCurrentOrFuture}
+              aria-label="Next month"
+            >
+              Next
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+          </div>
+        }
+      />
 
       {/* Summary strip */}
       {doc ? (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
           {[
-            { label: 'Present', value: doc.present, color: 'text-green-600' },
-            { label: 'Absent', value: doc.absent, color: 'text-red-600' },
-            { label: 'Late', value: doc.late, color: 'text-yellow-600' },
-            { label: 'Leave', value: doc.leave, color: 'text-blue-600' },
+            { label: 'Present', value: doc.present, color: 'text-status-success' },
+            { label: 'Absent', value: doc.absent, color: 'text-status-danger' },
+            { label: 'Late', value: doc.late, color: 'text-status-warning' },
+            { label: 'Leave', value: doc.leave, color: 'text-status-info' },
             {
               label: 'Attendance %',
               value: percentage !== null ? `${percentage}%` : '—',
-              color: percentage !== null && percentage >= 75 ? 'text-green-600' : 'text-red-600',
+              color:
+                percentage !== null && percentage >= 75
+                  ? 'text-status-success'
+                  : 'text-status-danger',
             },
           ].map((item) => (
-            <div
-              key={item.label}
-              className="rounded-lg border border-border bg-surface px-3 py-3 text-center"
-            >
-              <p className={`text-xl font-bold ${item.color}`}>{item.value}</p>
-              <p className="mt-0.5 text-xs text-ink-muted">{item.label}</p>
-            </div>
+            <Card key={item.label}>
+              <CardBody className="px-3 py-3 text-center">
+                <p className={`text-xl font-bold tabular-nums ${item.color}`}>{item.value}</p>
+                <p className="mt-0.5 text-xs text-ink-muted">{item.label}</p>
+              </CardBody>
+            </Card>
           ))}
         </div>
       ) : (
@@ -175,53 +189,62 @@ export function StudentAttendancePage() {
 
       {/* Calendar grid */}
       {doc && (
-        <div className="rounded-lg border border-border bg-surface p-3">
-          {/* Day names */}
-          <div className="mb-1 grid grid-cols-7 gap-1 text-center">
-            {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
-              <div key={d} className="text-xs font-medium text-ink-muted">
-                {d}
-              </div>
-            ))}
-          </div>
-
-          {/* Day cells */}
-          <div className="grid grid-cols-7 gap-1">
-            {/* Empty cells before first day */}
-            {Array.from({ length: startDay }).map((_, i) => (
-              <div key={`empty-${i}`} />
-            ))}
-
-            {Array.from({ length: totalDays }).map((_, i) => {
-              const day = i + 1;
-              const dayKey = String(day).padStart(2, '0');
-              const status = doc.days[dayKey] as AttendanceStatus | undefined;
-              return (
-                <div key={day} className="flex flex-col items-center rounded-md py-1.5">
-                  <span className="text-xs text-ink">{day}</span>
-                  {status ? (
-                    <span
-                      className={`mt-0.5 h-2.5 w-2.5 rounded-full ${STATUS_DOT[status]}`}
-                      title={STATUS_LABELS[status]}
-                    />
-                  ) : (
-                    <span className="mt-0.5 h-2.5 w-2.5 rounded-full bg-transparent" />
-                  )}
+        <Card>
+          <CardBody className="p-4">
+            {/* Day names */}
+            <div className="mb-2 grid grid-cols-7 gap-1.5 text-center">
+              {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
+                <div key={d} className="text-xs font-medium text-ink-muted">
+                  {d}
                 </div>
-              );
-            })}
-          </div>
+              ))}
+            </div>
 
-          {/* Legend */}
-          <div className="mt-3 flex flex-wrap gap-3 border-t border-border pt-3">
-            {(['P', 'A', 'L', 'LV'] as AttendanceStatus[]).map((s) => (
-              <div key={s} className="flex items-center gap-1.5">
-                <span className={`h-2.5 w-2.5 rounded-full ${STATUS_DOT[s]}`} />
-                <span className="text-xs text-ink-muted">{STATUS_LABELS[s]}</span>
-              </div>
-            ))}
-          </div>
-        </div>
+            {/* Day cells */}
+            <div className="grid grid-cols-7 gap-1.5">
+              {Array.from({ length: startDay }).map((_, i) => (
+                <div key={`empty-${i}`} />
+              ))}
+
+              {Array.from({ length: totalDays }).map((_, i) => {
+                const day = i + 1;
+                const dayKey = String(day).padStart(2, '0');
+                const status = doc.days[dayKey] as AttendanceStatus | undefined;
+                const isToday = year === todayYear && month === todayMonth && day === todayDay;
+                return (
+                  <div
+                    key={day}
+                    title={status ? STATUS_LABELS[status] : undefined}
+                    className={[
+                      'flex aspect-square flex-col items-center justify-center rounded-lg border text-xs transition-colors',
+                      status
+                        ? STATUS_CELL[status]
+                        : 'border-transparent bg-surface-page/50 text-ink-muted',
+                      isToday ? 'ring-2 ring-primary ring-offset-1' : '',
+                    ].join(' ')}
+                  >
+                    <span className="font-medium tabular-nums">{day}</span>
+                    <span className="text-[10px] font-bold leading-none mt-0.5">
+                      {status ?? ''}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Legend */}
+            <div className="mt-4 flex flex-wrap gap-4 border-t border-border pt-3">
+              {(['P', 'A', 'L', 'LV'] as AttendanceStatus[]).map((s) => (
+                <div key={s} className="flex items-center gap-1.5">
+                  <span className={`h-2.5 w-2.5 rounded-full ${STATUS_DOT[s]}`} />
+                  <span className="text-xs text-ink-muted">
+                    {s} · {STATUS_LABELS[s]}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </CardBody>
+        </Card>
       )}
     </div>
   );

@@ -1,7 +1,10 @@
 import { useMemo, useState } from 'react';
 import type { PublishedResult } from '@shared/types';
+import { Printer } from 'lucide-react';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
+import { Card, CardBody, PageHeader } from '../../components/ui/Card';
+import { TableWrapper, TBody, TD, TH, THead, TR } from '../../components/ui/DataTable';
 import { SkeletonRows } from '../../components/ui/Skeleton';
 import { EmptyState, ErrorState } from '../../components/ui/States';
 import { useAuth } from '../auth/useAuth';
@@ -41,12 +44,10 @@ export function StudentResultsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-xl font-semibold text-ink">Exam Results</h1>
-        <p className="mt-1 text-sm text-ink-muted">
-          Official results published by the school administration.
-        </p>
-      </div>
+      <PageHeader
+        title="Exam results"
+        description="Official results published by the school administration."
+      />
 
       {results.length === 0 ? (
         <EmptyState
@@ -54,66 +55,68 @@ export function StudentResultsPage() {
           description="Your report cards will appear here once the school publishes exam results."
         />
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-5">
           {results.map((res) => (
-            <div key={res.id} className="rounded-lg border border-border bg-surface p-4 shadow-sm">
-              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-3">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h2 className="text-base font-semibold text-ink">{res.examName}</h2>
-                    <Badge variant="success">Grade {res.grade}</Badge>
+            <Card key={res.id}>
+              <CardBody className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
+                  <div className="flex items-center gap-3.5">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary-50 font-display text-lg font-bold text-primary">
+                      {res.grade}
+                    </div>
+                    <div>
+                      <h2 className="text-base font-semibold text-ink">{res.examName}</h2>
+                      <p className="mt-0.5 text-xs text-ink-muted tabular-nums">
+                        {res.sectionName} · Session {res.sessionId} · Position #{res.position}
+                      </p>
+                    </div>
                   </div>
-                  <p className="mt-0.5 text-xs text-ink-muted">
-                    {res.sectionName} · Session {res.sessionId} · Position #{res.position}
-                  </p>
+
+                  <div className="flex items-center gap-4">
+                    <div className="text-right">
+                      <p className="text-xs text-ink-muted">Overall score</p>
+                      <p className="font-mono text-lg font-bold tabular-nums text-ink">
+                        {res.percentage}%{' '}
+                        <span className="text-xs font-normal text-ink-muted">
+                          ({res.obtainedTotal}/{res.maxTotal})
+                        </span>
+                      </p>
+                    </div>
+                    <Button size="sm" variant="secondary" onClick={() => setPrintingResult(res)}>
+                      <Printer className="h-3.5 w-3.5" />
+                      View report card
+                    </Button>
+                  </div>
                 </div>
 
-                <div className="flex items-center gap-3">
-                  <div className="text-right">
-                    <p className="text-xs text-ink-muted">Total</p>
-                    <p className="font-mono text-base font-bold tabular-nums text-ink">
-                      {res.obtainedTotal} / {res.maxTotal} ({res.percentage}%)
-                    </p>
-                  </div>
-                  <Button size="sm" variant="secondary" onClick={() => setPrintingResult(res)}>
-                    Print Report Card
-                  </Button>
-                </div>
-              </div>
-
-              <div className="mt-3 overflow-x-auto">
-                <table className="min-w-full divide-y divide-border text-sm">
-                  <thead className="text-left text-xs uppercase text-ink-muted">
+                <TableWrapper>
+                  <THead>
                     <tr>
-                      <th className="py-2 pr-3">Subject</th>
-                      <th className="py-2 px-3 text-right">Max</th>
-                      <th className="py-2 px-3 text-right">Obtained</th>
-                      <th className="py-2 pl-3 text-center">Grade</th>
+                      <TH>Subject</TH>
+                      <TH align="right">Max</TH>
+                      <TH align="right">Obtained</TH>
+                      <TH align="center">Grade</TH>
                     </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border">
+                  </THead>
+                  <TBody>
                     {res.subjects.map((sub) => (
-                      <tr key={sub.subjectId}>
-                        <td className="py-2 pr-3 font-medium text-ink">{sub.name}</td>
-                        <td className="py-2 px-3 text-right font-mono tabular-nums text-ink-muted">
+                      <TR key={sub.subjectId}>
+                        <TD className="font-medium text-ink">{sub.name}</TD>
+                        <TD align="right" numeric className="text-ink-muted">
                           {sub.max}
-                        </td>
-                        <td className="py-2 px-3 text-right font-mono tabular-nums text-ink">
-                          {sub.absent ? (
-                            <span className="font-semibold text-status-danger">AB</span>
-                          ) : (
-                            sub.obtained
-                          )}
-                        </td>
-                        <td className="py-2 pl-3 text-center font-semibold text-ink">
-                          {sub.grade}
-                        </td>
-                      </tr>
+                        </TD>
+                        <TD align="right" numeric className="text-ink">
+                          {sub.absent ? <Badge variant="danger">AB</Badge> : sub.obtained}
+                        </TD>
+                        <TD align="center">
+                          <Badge variant="brand">{sub.grade}</Badge>
+                        </TD>
+                      </TR>
                     ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+                  </TBody>
+                </TableWrapper>
+              </CardBody>
+            </Card>
           ))}
         </div>
       )}

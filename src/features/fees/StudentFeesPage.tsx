@@ -1,12 +1,14 @@
 import { useMemo, useState } from 'react';
 import type { Invoice, InvoiceStatus, PaymentRecord } from '@shared/types';
+import { Printer } from 'lucide-react';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
+import { Card, CardBody, Money, PageHeader } from '../../components/ui/Card';
 import { SkeletonRows } from '../../components/ui/Skeleton';
 import { EmptyState, ErrorState } from '../../components/ui/States';
 import { useAuth } from '../auth/useAuth';
 import { useSchoolSettings } from '../setup/useSetupQueries';
-import { formatFeeDate, formatPKR } from './feesApi';
+import { formatFeeDate } from './feesApi';
 import { PrintFeeVoucherModal, PrintPaymentReceiptModal } from './PrintLayouts';
 import { useStudentInvoices, useStudentPayments } from './useFeesQueries';
 
@@ -70,29 +72,37 @@ export function StudentFeesPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header + Balance card */}
-      <div className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-xl font-semibold text-ink">My Fees & Vouchers</h1>
-          <p className="mt-1 text-sm text-ink-muted">
-            View monthly fee vouchers, due dates, and payment receipts.
-          </p>
-        </div>
-        <div className="rounded-md bg-surface-page px-4 py-2 text-right">
-          <p className="text-xs text-ink-muted">Total Payable Balance</p>
-          <p
-            className={`font-mono text-2xl font-bold tabular-nums ${
-              totalDue > 0 ? 'text-status-danger' : 'text-status-success'
-            }`}
-          >
-            {formatPKR(totalDue)}
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        title="My fees & vouchers"
+        description="View monthly fee vouchers, due dates, and payment receipts."
+      />
+
+      {/* Balance hero card */}
+      <Card
+        className={`border-l-4 ${
+          totalDue > 0 ? 'border-l-status-danger' : 'border-l-status-success'
+        }`}
+      >
+        <CardBody className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <p className="text-xs font-medium text-ink-muted">Total payable balance</p>
+            <p
+              className={`mt-1 font-mono text-2xl font-bold tabular-nums ${
+                totalDue > 0 ? 'text-status-danger' : 'text-status-success'
+              }`}
+            >
+              <Money value={totalDue} />
+            </p>
+          </div>
+          <Badge variant={totalDue > 0 ? 'danger' : 'success'} dot>
+            {totalDue > 0 ? 'Dues pending' : 'All settled'}
+          </Badge>
+        </CardBody>
+      </Card>
 
       {/* Vouchers */}
       <div className="space-y-3">
-        <h2 className="text-base font-semibold text-ink">Fee Vouchers</h2>
+        <h2 className="text-base font-semibold text-ink">Fee vouchers</h2>
         {invoices.length === 0 ? (
           <EmptyState
             title="No fee vouchers yet"
@@ -101,118 +111,128 @@ export function StudentFeesPage() {
         ) : (
           <div className="space-y-3">
             {invoices.map((inv) => (
-              <div
-                key={inv.id}
-                className="rounded-lg border border-border bg-surface p-4 shadow-sm"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h3 className="text-base font-semibold text-ink">{inv.month}</h3>
-                      <Badge variant={statusBadgeVariant(inv.status)}>{inv.status}</Badge>
-                    </div>
-                    <p className="mt-0.5 font-mono text-xs text-ink-muted">
-                      {inv.voucherNo} · {inv.sectionName} · Due {inv.dueDate}
-                    </p>
-                  </div>
-
-                  <div className="flex items-center gap-3">
-                    <div className="text-right">
-                      <p className="text-xs text-ink-muted">Balance</p>
-                      <p
-                        className={`font-mono text-base font-bold tabular-nums ${
-                          inv.balance > 0 ? 'text-status-danger' : 'text-status-success'
-                        }`}
-                      >
-                        {formatPKR(inv.balance)}
+              <Card key={inv.id}>
+                <CardBody>
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h3 className="text-base font-semibold tabular-nums text-ink">
+                          {inv.month}
+                        </h3>
+                        <Badge variant={statusBadgeVariant(inv.status)} dot>
+                          {inv.status}
+                        </Badge>
+                      </div>
+                      <p className="mt-0.5 font-mono text-xs text-ink-muted">
+                        {inv.voucherNo} · {inv.sectionName} · Due {inv.dueDate}
                       </p>
                     </div>
-                    <Button size="sm" variant="secondary" onClick={() => setPrintingInvoice(inv)}>
-                      Print
-                    </Button>
-                  </div>
-                </div>
 
-                <div className="mt-3 border-t border-border pt-2">
-                  <ul className="space-y-1 text-xs">
-                    {inv.lines.map((line) => (
-                      <li
-                        key={line.id}
-                        className={`flex justify-between ${
-                          line.waived ? 'text-ink-muted line-through' : 'text-ink'
-                        }`}
-                      >
-                        <span>
-                          {line.label}
-                          {line.waived ? ' (Waived)' : ''}
-                        </span>
-                        <span className="font-mono tabular-nums">{formatPKR(line.amount)}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  <div className="mt-2 flex justify-between border-t border-border pt-2 text-xs font-semibold text-ink">
-                    <span>Total: {formatPKR(inv.total)}</span>
-                    <span>Paid: {formatPKR(inv.paidTotal)}</span>
+                    <div className="flex items-center gap-3">
+                      <div className="text-right">
+                        <p className="text-xs text-ink-muted">Balance</p>
+                        <p
+                          className={`font-mono text-base font-bold tabular-nums ${
+                            inv.balance > 0 ? 'text-status-danger' : 'text-status-success'
+                          }`}
+                        >
+                          <Money value={inv.balance} />
+                        </p>
+                      </div>
+                      <Button size="sm" variant="secondary" onClick={() => setPrintingInvoice(inv)}>
+                        <Printer className="h-3.5 w-3.5" />
+                        Print
+                      </Button>
+                    </div>
                   </div>
-                </div>
-              </div>
+
+                  <div className="mt-3 border-t border-border pt-2.5">
+                    <ul className="space-y-1 text-xs">
+                      {inv.lines.map((line) => (
+                        <li
+                          key={line.id}
+                          className={`flex justify-between ${
+                            line.waived ? 'text-ink-muted line-through' : 'text-ink'
+                          }`}
+                        >
+                          <span>
+                            {line.label}
+                            {line.waived ? ' (Waived)' : ''}
+                          </span>
+                          <span className="font-mono tabular-nums">
+                            <Money value={line.amount} />
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                    <div className="mt-2 flex justify-between border-t border-border pt-2 text-xs font-semibold tabular-nums text-ink">
+                      <span>
+                        Total: <Money value={inv.total} />
+                      </span>
+                      <span>
+                        Paid: <Money value={inv.paidTotal} />
+                      </span>
+                    </div>
+                  </div>
+                </CardBody>
+              </Card>
             ))}
           </div>
         )}
       </div>
 
-      {/* Payment History */}
+      {/* Payment History Timeline */}
       <div className="space-y-3">
-        <h2 className="text-base font-semibold text-ink">Payment History</h2>
+        <h2 className="text-base font-semibold text-ink">Payment history</h2>
         {payments.length === 0 ? (
           <EmptyState
             title="No payments recorded"
             description="Receipts will appear here after payments are recorded at the school office."
           />
         ) : (
-          <div className="overflow-x-auto rounded-lg border border-border bg-surface">
-            <table className="min-w-full divide-y divide-border text-sm">
-              <thead className="bg-surface-page text-left text-xs font-medium uppercase text-ink-muted">
-                <tr>
-                  <th className="px-4 py-3">Receipt #</th>
-                  <th className="px-4 py-3">Date</th>
-                  <th className="px-4 py-3">Method</th>
-                  <th className="px-4 py-3 text-right">Amount</th>
-                  <th className="px-4 py-3 text-right">Receipt</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
+          <Card>
+            <CardBody>
+              <ol className="relative space-y-4 border-l-2 border-border pl-5">
                 {payments.map((p) => (
-                  <tr key={p.id}>
-                    <td className="px-4 py-3 font-mono text-xs">
-                      {p.receiptNo}{' '}
-                      {p.type === 'reversal' && <Badge variant="danger">Reversal</Badge>}
-                    </td>
-                    <td className="px-4 py-3 text-xs text-ink-muted">
-                      {formatFeeDate(p.receivedAt)}
-                    </td>
-                    <td className="px-4 py-3 text-xs uppercase">{p.method}</td>
-                    <td
-                      className={`px-4 py-3 text-right font-mono tabular-nums font-medium ${
-                        p.amount < 0 ? 'text-status-danger' : 'text-ink'
+                  <li key={p.id} className="relative">
+                    <span
+                      className={`absolute -left-[25px] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-surface ${
+                        p.type === 'reversal' ? 'bg-status-danger' : 'bg-status-success'
                       }`}
-                    >
-                      {formatPKR(p.amount)}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <button
-                        type="button"
-                        onClick={() => setPrintingReceipt(p)}
-                        className="text-xs font-medium text-primary hover:underline"
-                      >
-                        Print
-                      </button>
-                    </td>
-                  </tr>
+                    />
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono text-xs font-semibold text-ink">
+                            {p.receiptNo}
+                          </span>
+                          {p.type === 'reversal' && <Badge variant="danger">Reversal</Badge>}
+                          <Badge variant="neutral">{p.method.toUpperCase()}</Badge>
+                        </div>
+                        <p className="mt-0.5 text-xs tabular-nums text-ink-muted">
+                          {formatFeeDate(p.receivedAt)}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <span
+                          className={`font-mono text-sm font-semibold tabular-nums ${
+                            p.amount < 0 ? 'text-status-danger' : 'text-ink'
+                          }`}
+                        >
+                          {p.amount < 0 ? '-' : ''}
+                          <Money value={p.amount} />
+                        </span>
+                        <Button size="sm" variant="ghost" onClick={() => setPrintingReceipt(p)}>
+                          <Printer className="h-3.5 w-3.5" />
+                          Receipt
+                        </Button>
+                      </div>
+                    </div>
+                  </li>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </ol>
+            </CardBody>
+          </Card>
         )}
       </div>
 

@@ -1,12 +1,51 @@
+import { useState } from 'react';
 import { doc, getDoc } from 'firebase/firestore';
 import { useQuery } from '@tanstack/react-query';
+import { Pin } from 'lucide-react';
 import { db } from '../../lib/firebase';
-import type { Student } from '@shared/types';
+import type { Announcement, Student } from '@shared/types';
 import { Badge } from '../../components/ui/Badge';
+import { Card, CardBody, PageHeader } from '../../components/ui/Card';
 import { SkeletonRows } from '../../components/ui/Skeleton';
 import { EmptyState, ErrorState } from '../../components/ui/States';
 import { useAuth } from '../auth/useAuth';
 import { useStudentAnnouncements, useTeacherAnnouncements } from './useNoticesQueries';
+
+function NoticeList({ notices }: { notices: Announcement[] }) {
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  return (
+    <div className="space-y-3">
+      {notices.map((n) => {
+        const isLong = n.body.length > 260;
+        const isExpanded = Boolean(expanded[n.id]);
+        const displayBody = isLong && !isExpanded ? `${n.body.slice(0, 260)}...` : n.body;
+        return (
+          <Card key={n.id} className={n.pinned ? 'border-l-4 border-l-accent-500' : undefined}>
+            <CardBody>
+              <div className="flex items-center gap-2">
+                {n.pinned && <Pin className="h-4 w-4 text-accent-600" />}
+                <h2 className="text-base font-semibold text-ink">{n.title}</h2>
+                {n.pinned && <Badge variant="brand">Pinned</Badge>}
+              </div>
+              <p className="mt-2 max-w-prose whitespace-pre-line text-sm leading-relaxed text-ink">
+                {displayBody}
+              </p>
+              {isLong && (
+                <button
+                  type="button"
+                  onClick={() => setExpanded((prev) => ({ ...prev, [n.id]: !isExpanded }))}
+                  className="mt-2 text-xs font-medium text-primary hover:underline"
+                >
+                  {isExpanded ? 'Show less' : 'Read more'}
+                </button>
+              )}
+            </CardBody>
+          </Card>
+        );
+      })}
+    </div>
+  );
+}
 
 export function TeacherNoticesPage() {
   const noticesQuery = useTeacherAnnouncements();
@@ -25,31 +64,13 @@ export function TeacherNoticesPage() {
   const notices = noticesQuery.data ?? [];
 
   return (
-    <div className="space-y-4">
-      <div>
-        <h1 className="text-xl font-semibold text-ink">Notices</h1>
-        <p className="mt-1 text-sm text-ink-muted">School announcements for staff.</p>
-      </div>
+    <div className="space-y-6">
+      <PageHeader title="Notices" description="School announcements for staff." />
 
       {notices.length === 0 ? (
         <EmptyState title="No notices" description="There are no active announcements right now." />
       ) : (
-        <div className="space-y-3">
-          {notices.map((n) => (
-            <div
-              key={n.id}
-              className={`rounded-lg border bg-surface p-4 shadow-sm ${
-                n.pinned ? 'border-primary/50 bg-primary-soft/20' : 'border-border'
-              }`}
-            >
-              <div className="flex items-center gap-2">
-                <h2 className="text-base font-semibold text-ink">{n.title}</h2>
-                {n.pinned && <Badge variant="info">Pinned</Badge>}
-              </div>
-              <p className="mt-2 whitespace-pre-line text-sm text-ink">{n.body}</p>
-            </div>
-          ))}
-        </div>
+        <NoticeList notices={notices} />
       )}
     </div>
   );
@@ -86,31 +107,13 @@ export function StudentNoticesPage() {
   const notices = noticesQuery.data ?? [];
 
   return (
-    <div className="space-y-4">
-      <div>
-        <h1 className="text-xl font-semibold text-ink">Notices</h1>
-        <p className="mt-1 text-sm text-ink-muted">School & class announcements.</p>
-      </div>
+    <div className="space-y-6">
+      <PageHeader title="Notices" description="School & class announcements." />
 
       {notices.length === 0 ? (
         <EmptyState title="No notices" description="There are no active announcements right now." />
       ) : (
-        <div className="space-y-3">
-          {notices.map((n) => (
-            <div
-              key={n.id}
-              className={`rounded-lg border bg-surface p-4 shadow-sm ${
-                n.pinned ? 'border-primary/50 bg-primary-soft/20' : 'border-border'
-              }`}
-            >
-              <div className="flex items-center gap-2">
-                <h2 className="text-base font-semibold text-ink">{n.title}</h2>
-                {n.pinned && <Badge variant="info">Pinned</Badge>}
-              </div>
-              <p className="mt-2 whitespace-pre-line text-sm text-ink">{n.body}</p>
-            </div>
-          ))}
-        </div>
+        <NoticeList notices={notices} />
       )}
     </div>
   );
