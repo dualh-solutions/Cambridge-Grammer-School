@@ -145,6 +145,29 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Phase 6: Marks sheets — staff-only; assigned subject teacher may write while exam status is 'marking'
+    match /marks/{id} {
+      allow get: if isAdmin()
+        || (isTeacher() && (resource == null || resource.data.sectionId in mySections()));
+      allow list: if isAdmin()
+        || (isTeacher() && resource.data.sectionId in mySections());
+      allow create, update: if isAdmin()
+        || (isTeacher()
+            && request.resource.data.sectionId in mySections()
+            && get(/databases/$(database)/documents/sectionSubjects/$(request.resource.data.sectionId + '_' + request.resource.data.subjectId)).data.teacherId == myId()
+            && get(/databases/$(database)/documents/exams/$(request.resource.data.examId)).data.status == 'marking');
+      allow delete: if false;
+    }
+
+    // Phase 6: Published student results — admin or owner student read, server writes only
+    match /publishedResults/{id} {
+      allow get: if isAdmin()
+        || (isStudent() && (resource == null || resource.data.studentId == myId()));
+      allow list: if isAdmin()
+        || (isStudent() && resource.data.studentId == myId());
+      allow write: if false;
+    }
+
     // Audit logs: admin read only, server write only.
     match /auditLogs/{id} {
       allow read: if isAdmin();

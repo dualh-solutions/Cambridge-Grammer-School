@@ -12,11 +12,14 @@
   }
 
   body.printing-fee-doc #fee-print-area,
-  body.printing-fee-doc #fee-print-area * {
+  body.printing-fee-doc #fee-print-area *,
+  body.printing-fee-doc #report-card-print-area,
+  body.printing-fee-doc #report-card-print-area * {
     visibility: visible !important;
   }
 
-  body.printing-fee-doc #fee-print-area {
+  body.printing-fee-doc #fee-print-area,
+  body.printing-fee-doc #report-card-print-area {
     position: absolute;
     left: 0;
     top: 0;

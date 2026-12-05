@@ -20,6 +20,9 @@ import { TeacherAttendancePage } from '../features/attendance/TeacherAttendanceP
 import { StudentAttendancePage } from '../features/attendance/StudentAttendancePage';
 import { AdminFeesPage } from '../features/fees/AdminFeesPage';
 import { StudentFeesPage } from '../features/fees/StudentFeesPage';
+import { AdminExamsPage } from '../features/exams/AdminExamsPage';
+import { TeacherMarksPage } from '../features/exams/TeacherMarksPage';
+import { StudentResultsPage } from '../features/exams/StudentResultsPage';
 import {
   AdminDashboard,
   DeactivatedPage,
@@ -85,6 +88,7 @@ function AppRoutes() {
         <Route path="students/:id" element={<StudentDetailPage />} />
         <Route path="attendance" element={<AdminAttendancePage />} />
         <Route path="fees" element={<AdminFeesPage />} />
+        <Route path="exams" element={<AdminExamsPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
 
@@ -99,6 +103,7 @@ function AppRoutes() {
       >
         <Route index element={<TeacherDashboard />} />
         <Route path="attendance" element={<TeacherAttendancePage />} />
+        <Route path="marks" element={<TeacherMarksPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
 
@@ -114,6 +119,7 @@ function AppRoutes() {
         <Route index element={<StudentDashboard />} />
         <Route path="attendance" element={<StudentAttendancePage />} />
         <Route path="fees" element={<StudentFeesPage />} />
+        <Route path="results" element={<StudentResultsPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
 

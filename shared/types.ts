@@ -347,3 +347,73 @@ export interface PaymentRecord {
   note: string;
   reversalOf: string | null;
 }
+
+// ─── Phase 6: Exams & Results ──────────────────────────────────────────────────
+
+export type ExamStatus = 'draft' | 'marking' | 'locked' | 'published';
+
+export interface Exam {
+  id: string; // {sessionId}_{slug}
+  sessionId: string;
+  name: string;
+  slug: string;
+  classIds: string[];
+  startDate: string; // YYYY-MM-DD
+  endDate: string; // YYYY-MM-DD
+  defaultMaxMarks: number;
+  status: ExamStatus;
+  createdAt?: unknown;
+  createdBy?: string;
+  publishedAt?: unknown;
+  publishedBy?: string;
+}
+
+export interface MarkEntry {
+  marks?: number;
+  absent?: boolean;
+}
+
+export type MarksSheetStatus = 'draft' | 'submitted';
+
+export interface MarksSheet {
+  id: string; // {examId}_{sectionId}_{subjectId}
+  examId: string;
+  sectionId: string;
+  subjectId: string;
+  sessionId: string;
+  maxMarks: number;
+  enteredBy: string; // teacherId or admin uid
+  status: MarksSheetStatus;
+  records: Record<string, MarkEntry>;
+  updatedAt?: unknown;
+}
+
+export interface SubjectResult {
+  subjectId: string;
+  name: string;
+  max: number;
+  obtained: number;
+  absent: boolean;
+  grade: string;
+}
+
+export interface PublishedResult {
+  id: string; // {examId}_{studentId}
+  examId: string;
+  studentId: string;
+  sessionId: string;
+  examName: string;
+  classId: string;
+  sectionId: string;
+  sectionName: string;
+  studentName: string;
+  admissionNo: string;
+  rollNo: number | null;
+  subjects: SubjectResult[];
+  maxTotal: number;
+  obtainedTotal: number;
+  percentage: number;
+  grade: string;
+  position: number;
+  publishedAt?: unknown;
+}
