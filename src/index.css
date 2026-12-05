@@ -2,6 +2,54 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-surface-page font-sans text-body text-ink antialiased;
+    font-synthesis: none;
+  }
+  h1 {
+    @apply font-display;
+  }
+  ::selection {
+    background: #dce6f8;
+    color: #071536;
+  }
+  :focus-visible {
+    outline: none;
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums lining-nums;
+    font-feature-settings:
+      'tnum' 1,
+      'lnum' 1;
+  }
+  .scroll-thin {
+    scrollbar-width: thin;
+    scrollbar-color: #cbd3e1 transparent;
+  }
+  .scroll-thin::-webkit-scrollbar {
+    height: 8px;
+    width: 8px;
+  }
+  .scroll-thin::-webkit-scrollbar-thumb {
+    background: #cbd3e1;
+    border-radius: 9999px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
 @media print {
   .no-print {
     display: none !important;
@@ -30,5 +78,24 @@
     border: none !important;
     box-shadow: none !important;
     background: #ffffff !important;
+  }
+}
+
+@media print {
+  body {
+    background: #fff !important;
+  }
+  #fee-print-area,
+  #report-card-print-area {
+    color: #000 !important;
+  }
+  #fee-print-area *,
+  #report-card-print-area * {
+    box-shadow: none !important;
+    text-shadow: none !important;
+    background-image: none !important;
+    backdrop-filter: none !important;
+    animation: none !important;
+    transition: none !important;
   }
 }
