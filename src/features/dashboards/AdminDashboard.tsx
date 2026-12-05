@@ -1,17 +1,38 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
+import {
+  CalendarCheck,
+  GraduationCap,
+  Megaphone,
+  NotebookPen,
+  Pin,
+  Plus,
+  Wallet,
+} from 'lucide-react';
 import { isNoticeExpired } from '@shared/schemas/notices';
 import { Badge } from '../../components/ui/Badge';
-import { SkeletonRows } from '../../components/ui/Skeleton';
+import { Card, CardBody, CardHeader, Money, PageHeader, StatCard } from '../../components/ui/Card';
+import { SkeletonRows, StatCardSkeleton } from '../../components/ui/Skeleton';
 import { useSessionAttendance } from '../attendance/useAttendanceQueries';
+import { useAuth } from '../auth/useAuth';
 import { useExams } from '../exams/useExamsQueries';
-import { formatPKR } from '../fees/feesApi';
 import { useSessionInvoices } from '../fees/useFeesQueries';
 import { useAllAnnouncements } from '../notices/useNoticesQueries';
 import { useStudents, useTeachers } from '../people/usePeopleQueries';
 import { useSchoolSettings } from '../setup/useSetupQueries';
 
+function greetingPrefix(): string {
+  const h = new Date().getHours();
+  if (h < 12) return 'Good morning';
+  if (h < 17) return 'Good afternoon';
+  return 'Good evening';
+}
+
 export function AdminDashboard() {
+  const { state } = useAuth();
+  const displayName = state.status === 'authenticated' ? state.user.displayName : '';
+  const firstName = displayName ? displayName.split(' ')[0] : '';
+
   const schoolQuery = useSchoolSettings();
   const sessionId = schoolQuery.data?.currentSessionId ?? '';
 
@@ -38,10 +59,11 @@ export function AdminDashboard() {
 
   const feeStats = useMemo(() => {
     const invs = (invoicesQuery.data ?? []).filter((i) => i.status !== 'void');
-    return {
-      collected: invs.reduce((s, i) => s + i.paidTotal, 0),
-      outstanding: invs.reduce((s, i) => s + i.balance, 0),
-    };
+    const collected = invs.reduce((s, i) => s + i.paidTotal, 0);
+    const outstanding = invs.reduce((s, i) => s + i.balance, 0);
+    const billed = collected + outstanding;
+    const rate = billed > 0 ? Math.round((collected / billed) * 100) : 0;
+    return { collected, outstanding, rate };
   }, [invoicesQuery.data]);
 
   const activeExams = useMemo(
@@ -50,132 +72,184 @@ export function AdminDashboard() {
   );
 
   const recentNotices = useMemo(
-    () => (noticesQuery.data ?? []).filter((n) => !isNoticeExpired(n, today)).slice(0, 4),
+    () => (noticesQuery.data ?? []).filter((n) => !isNoticeExpired(n, today)).slice(0, 5),
     [noticesQuery.data, today],
   );
 
   if (schoolQuery.isLoading || studentsQuery.isLoading) {
-    return <SkeletonRows rows={6} />;
+    return (
+      <div className="space-y-6">
+        <StatCardSkeleton count={4} />
+        <SkeletonRows rows={4} />
+      </div>
+    );
   }
+
+  const attTone =
+    todayAttendancePct === null
+      ? 'brand'
+      : todayAttendancePct >= 90
+        ? 'success'
+        : todayAttendancePct >= 75
+          ? 'warning'
+          : 'danger';
+
+  const activeTeachersCount = (teachersQuery.data ?? []).filter(
+    (t) => t.status === 'active',
+  ).length;
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h1 className="text-xl font-semibold text-ink">
-            {schoolQuery.data?.name || 'School Dashboard'}
-          </h1>
-          <p className="mt-1 text-sm text-ink-muted">
-            Current Session: <strong>{sessionId || 'Not set'}</strong>
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        title={firstName ? `${greetingPrefix()}, ${firstName}` : 'Dashboard'}
+        description={`${schoolQuery.data?.name || 'Cambridge School'} · Session ${sessionId || 'Not set'}`}
+      />
 
-      {/* KPI cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Link
-          to="/admin/students"
-          className="rounded-lg border border-border bg-surface p-4 hover:border-primary/50"
-        >
-          <p className="text-xs text-ink-muted">Active Students</p>
-          <p className="mt-1 text-2xl font-bold tabular-nums text-ink">
-            {(studentsQuery.data ?? []).length}
-          </p>
-          <p className="mt-1 text-xs text-ink-muted">
-            {(teachersQuery.data ?? []).filter((t) => t.status === 'active').length} active teachers
-          </p>
+      {/* KPI Grid */}
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Link to="/admin/students" className="block focus:outline-none">
+          <StatCard
+            label="Active students"
+            value={(studentsQuery.data ?? []).length}
+            subtitle={`${activeTeachersCount} active teacher(s)`}
+            icon={<GraduationCap size={20} strokeWidth={1.75} aria-hidden="true" />}
+            tone="brand"
+          />
         </Link>
 
-        <Link
-          to="/admin/attendance"
-          className="rounded-lg border border-border bg-surface p-4 hover:border-primary/50"
-        >
-          <p className="text-xs text-ink-muted">Today&apos;s Attendance</p>
-          <p className="mt-1 text-2xl font-bold tabular-nums text-ink">
-            {todayAttendancePct !== null ? `${todayAttendancePct}%` : '—'}
-          </p>
-          <p className="mt-1 text-xs text-ink-muted">
-            {todayAttendancePct !== null ? `Submitted for ${today}` : 'No sheets submitted today'}
-          </p>
+        <Link to="/admin/attendance" className="block focus:outline-none">
+          <StatCard
+            label="Today's attendance"
+            value={todayAttendancePct !== null ? `${todayAttendancePct}%` : '—'}
+            subtitle={
+              todayAttendancePct !== null ? `Submitted for ${today}` : 'No sheets submitted today'
+            }
+            icon={<CalendarCheck size={20} strokeWidth={1.75} aria-hidden="true" />}
+            tone={attTone}
+            progress={todayAttendancePct ?? undefined}
+            progressTone={attTone}
+          />
         </Link>
 
-        <Link
-          to="/admin/fees"
-          className="rounded-lg border border-border bg-surface p-4 hover:border-primary/50"
-        >
-          <p className="text-xs text-ink-muted">Fees Collected</p>
-          <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-status-success">
-            {formatPKR(feeStats.collected)}
-          </p>
-          <p className="mt-1 text-xs text-status-danger">
-            Outstanding: {formatPKR(feeStats.outstanding)}
-          </p>
+        <Link to="/admin/fees" className="block focus:outline-none">
+          <StatCard
+            label="Fees collected"
+            value={<Money value={feeStats.collected} />}
+            subtitle={
+              <span className="text-status-warning">
+                Outstanding: <Money value={feeStats.outstanding} />
+              </span>
+            }
+            icon={<Wallet size={20} strokeWidth={1.75} aria-hidden="true" />}
+            tone="brand"
+            progress={feeStats.rate}
+            progressTone="success"
+          />
         </Link>
 
-        <Link
-          to="/admin/exams"
-          className="rounded-lg border border-border bg-surface p-4 hover:border-primary/50"
-        >
-          <p className="text-xs text-ink-muted">Exams in Progress</p>
-          <p className="mt-1 text-2xl font-bold tabular-nums text-ink">{activeExams.length}</p>
-          <p className="mt-1 text-xs text-ink-muted">
-            {activeExams.length > 0 ? activeExams.map((e) => e.name).join(', ') : 'None active'}
-          </p>
+        <Link to="/admin/exams" className="block focus:outline-none">
+          <StatCard
+            label="Exams in progress"
+            value={activeExams.length}
+            subtitle={
+              activeExams.length > 0 ? activeExams.map((e) => e.name).join(', ') : 'None active'
+            }
+            icon={<NotebookPen size={20} strokeWidth={1.75} aria-hidden="true" />}
+            tone="info"
+          />
         </Link>
       </div>
 
-      {/* Quick actions + Recent notices */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div className="rounded-lg border border-border bg-surface p-4">
-          <h2 className="text-sm font-semibold text-ink">Quick Actions</h2>
-          <div className="mt-3 grid grid-cols-2 gap-2.5">
-            <Link
-              to="/admin/students"
-              className="rounded-md border border-border bg-surface-page px-3 py-2.5 text-sm font-medium text-ink hover:border-primary"
-            >
-              + Add / Import Students
-            </Link>
-            <Link
-              to="/admin/fees"
-              className="rounded-md border border-border bg-surface-page px-3 py-2.5 text-sm font-medium text-ink hover:border-primary"
-            >
-              Generate Vouchers / Collect
-            </Link>
-            <Link
-              to="/admin/exams"
-              className="rounded-md border border-border bg-surface-page px-3 py-2.5 text-sm font-medium text-ink hover:border-primary"
-            >
-              Manage Exams & Results
-            </Link>
-            <Link
-              to="/admin/notices"
-              className="rounded-md border border-border bg-surface-page px-3 py-2.5 text-sm font-medium text-ink hover:border-primary"
-            >
-              Post a Notice
-            </Link>
-          </div>
-        </div>
-
-        <div className="rounded-lg border border-border bg-surface p-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-ink">Active Notices</h2>
-            <Link to="/admin/notices" className="text-xs font-medium text-primary hover:underline">
-              View all
-            </Link>
-          </div>
-          {recentNotices.length === 0 ? (
-            <p className="mt-3 text-xs text-ink-muted">No active notices posted.</p>
-          ) : (
-            <ul className="mt-3 divide-y divide-border text-sm">
-              {recentNotices.map((n) => (
-                <li key={n.id} className="flex items-center justify-between py-2">
-                  <span className="truncate font-medium text-ink">{n.title}</span>
-                  {n.pinned && <Badge variant="info">Pinned</Badge>}
-                </li>
+      {/* Bottom Row */}
+      <div className="grid gap-6 lg:grid-cols-3">
+        <Card>
+          <CardHeader title="Quick actions" />
+          <CardBody>
+            <div className="grid grid-cols-2 gap-3">
+              {[
+                {
+                  to: '/admin/students',
+                  label: 'Add / import students',
+                  icon: <Plus size={18} strokeWidth={1.75} />,
+                },
+                {
+                  to: '/admin/fees',
+                  label: 'Collect payment',
+                  icon: <Wallet size={18} strokeWidth={1.75} />,
+                },
+                {
+                  to: '/admin/attendance',
+                  label: 'Correct attendance',
+                  icon: <CalendarCheck size={18} strokeWidth={1.75} />,
+                },
+                {
+                  to: '/admin/notices',
+                  label: 'Post notice',
+                  icon: <Megaphone size={18} strokeWidth={1.75} />,
+                },
+              ].map((item) => (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  className="flex flex-col gap-2 rounded-md border border-border p-3 text-small font-semibold text-ink transition hover:border-primary-200 hover:bg-primary-50"
+                >
+                  <span className="grid h-8 w-8 place-items-center rounded-md bg-primary-50 text-primary">
+                    {item.icon}
+                  </span>
+                  <span>{item.label}</span>
+                </Link>
               ))}
-            </ul>
-          )}
-        </div>
+            </div>
+          </CardBody>
+        </Card>
+
+        <Card className="lg:col-span-2">
+          <CardHeader
+            title="Active notices"
+            actions={
+              <Link
+                to="/admin/notices"
+                className="text-small font-semibold text-primary hover:underline"
+              >
+                View all
+              </Link>
+            }
+          />
+          <CardBody>
+            {recentNotices.length === 0 ? (
+              <p className="text-small text-ink-muted">No active notices posted.</p>
+            ) : (
+              <ul className="divide-y divide-border">
+                {recentNotices.map((n) => (
+                  <li
+                    key={n.id}
+                    className={`py-3 first:pt-0 last:pb-0 ${
+                      n.pinned ? 'border-l-2 border-accent-400 pl-3' : ''
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        {n.pinned && (
+                          <Pin size={14} className="text-accent-600" aria-hidden="true" />
+                        )}
+                        <span className="text-body font-semibold text-ink">{n.title}</span>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        {n.pinned && <Badge variant="brand">Pinned</Badge>}
+                        {n.expiresAt && (
+                          <span className="text-caption text-ink-muted">Exp {n.expiresAt}</span>
+                        )}
+                      </div>
+                    </div>
+                    <p className="mt-1 line-clamp-2 max-w-prose text-small text-ink-muted">
+                      {n.body}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardBody>
+        </Card>
       </div>
     </div>
   );
