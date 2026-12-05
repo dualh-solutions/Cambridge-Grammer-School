@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { signInWithEmailAndPassword } from 'firebase/auth';
+import { CircleX, Eye, EyeOff, GraduationCap } from 'lucide-react';
 import { auth } from '../../lib/firebase';
 import { normalizeId } from '@shared/ids';
 import { loginSchema, type LoginFormValues } from '@shared/schemas/auth';
@@ -22,6 +23,7 @@ function resolveEmail(identifier: string): string {
 
 export function LoginPage() {
   const [serverError, setServerError] = useState<string | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
 
   const {
     register,
@@ -40,7 +42,6 @@ export function LoginPage() {
     try {
       const email = resolveEmail(values.identifier);
       await signInWithEmailAndPassword(auth, email, values.password);
-      // AuthProvider listens to onAuthStateChanged — navigation happens in App.tsx
     } catch (err) {
       const code = (err as { code?: string }).code;
       if (
@@ -60,37 +61,63 @@ export function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-surface-page px-4">
-      <div className="w-full max-w-sm">
-        <div className="mb-8 text-center">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary">
-            <svg
-              className="h-6 w-6 text-white"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M12 14l9-5-9-5-9 5 9 5z"
-              />
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M12 14l6.16-3.422A12.083 12.083 0 0112 21.5a12.083 12.083 0 01-6.16-10.922L12 14z"
-              />
-            </svg>
+    <div className="flex min-h-screen flex-col bg-surface-page lg:flex-row">
+      {/* Desktop brand panel */}
+      <div className="relative hidden overflow-hidden bg-brand-gradient p-12 text-white lg:flex lg:w-[46%] lg:flex-col lg:justify-between">
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 400 400"
+          className="pointer-events-none absolute -bottom-24 -right-24 h-96 w-96 opacity-10"
+        >
+          <circle cx="200" cy="200" r="180" fill="none" stroke="currentColor" strokeWidth="1.5" />
+          <circle cx="200" cy="200" r="130" fill="none" stroke="currentColor" strokeWidth="1.5" />
+          <circle cx="200" cy="200" r="80" fill="none" stroke="currentColor" strokeWidth="1.5" />
+        </svg>
+
+        <div className="flex items-center gap-3">
+          <span className="grid h-10 w-10 place-items-center rounded-md bg-white/15 text-accent-300 ring-1 ring-white/20">
+            <GraduationCap size={22} strokeWidth={1.75} aria-hidden="true" />
+          </span>
+          <div>
+            <p className="text-body font-bold text-white">Cambridge School Portal</p>
+            <p className="text-caption text-primary-200">Academic &amp; school management</p>
           </div>
-          <h1 className="text-2xl font-semibold text-ink">Cambridge School Portal</h1>
-          <p className="mt-1 text-sm text-ink-muted">Sign in to continue</p>
         </div>
 
-        <div className="rounded-lg border border-border bg-surface p-6 shadow-sm">
-          <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
+        <div className="max-w-md">
+          <h2 className="font-display text-[40px] font-semibold leading-[44px] tracking-tight text-white">
+            Everything your school needs, in one place.
+          </h2>
+          <p className="mt-4 text-lead text-primary-100">
+            Fees, attendance, results and notices — for staff, students and parents.
+          </p>
+        </div>
+
+        <p className="text-caption text-primary-200">
+          Secure role-based portal · Admin, Teachers &amp; Families
+        </p>
+      </div>
+
+      {/* Mobile navy header */}
+      <div className="bg-brand-gradient px-6 pb-14 pt-10 text-white lg:hidden">
+        <div className="mx-auto flex max-w-[400px] items-center gap-3">
+          <span className="grid h-10 w-10 place-items-center rounded-md bg-white/15 text-accent-300 ring-1 ring-white/20">
+            <GraduationCap size={22} strokeWidth={1.75} aria-hidden="true" />
+          </span>
+          <div>
+            <p className="text-body font-bold text-white">Cambridge School Portal</p>
+            <p className="text-caption text-primary-200">Staff, students &amp; parents</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Form panel */}
+      <div className="flex flex-1 items-start justify-center px-4 pb-10 lg:items-center lg:py-12">
+        <div className="-mt-8 w-full max-w-[400px] rounded-xl border border-border bg-white p-7 shadow-pop sm:p-8 lg:mt-0 lg:shadow-lift">
+          <h1 className="font-display text-3xl font-semibold text-ink">Welcome back</h1>
+          <p className="mt-1.5 text-body text-ink-muted">Sign in to continue to your portal.</p>
+
+          <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-6 space-y-4">
             <Input
               label="Admission No. / Employee ID / Email"
               type="text"
@@ -98,37 +125,52 @@ export function LoginPage() {
               autoCapitalize="none"
               required
               error={errors.identifier?.message}
-              hint={`E.g. P-14 or T-007 — we'll add @${LOGIN_DOMAIN} automatically`}
+              hint={`E.g. P-14 or T-007 — adds @${LOGIN_DOMAIN} automatically`}
               {...register('identifier')}
             />
 
             <Input
               label="Password"
-              type="password"
+              type={showPassword ? 'text' : 'password'}
               autoComplete="current-password"
               required
               error={errors.password?.message}
+              trailingAction={
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-md text-ink-muted hover:bg-surface-sunken hover:text-ink"
+                >
+                  {showPassword ? (
+                    <EyeOff size={16} aria-hidden="true" />
+                  ) : (
+                    <Eye size={16} aria-hidden="true" />
+                  )}
+                </button>
+              }
               {...register('password')}
             />
 
             {serverError && (
-              <p
+              <div
                 role="alert"
-                className="rounded-md border border-status-danger/30 bg-red-50 px-3 py-2 text-xs text-status-danger"
+                className="flex items-start gap-2 rounded-md border border-status-danger-line bg-status-danger-soft p-3 text-small text-status-danger"
               >
-                {serverError}
-              </p>
+                <CircleX size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+                <span>{serverError}</span>
+              </div>
             )}
 
-            <Button type="submit" loading={isSubmitting} className="w-full">
+            <Button type="submit" size="lg" loading={isSubmitting} className="w-full">
               Sign in
             </Button>
           </form>
-        </div>
 
-        <p className="mt-6 text-center text-xs text-ink-muted">
-          Forgot your password? Contact your school administrator.
-        </p>
+          <p className="mt-6 text-center text-caption text-ink-muted">
+            Forgot your password? Contact the school office.
+          </p>
+        </div>
       </div>
     </div>
   );
