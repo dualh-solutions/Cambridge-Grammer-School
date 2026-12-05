@@ -1,7 +1,8 @@
 import { type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { LoaderCircle } from 'lucide-react';
 
-type Variant = 'primary' | 'secondary' | 'danger';
-type Size = 'sm' | 'md';
+type Variant = 'primary' | 'secondary' | 'danger' | 'ghost' | 'danger-outline';
+type Size = 'sm' | 'md' | 'lg';
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant;
@@ -11,14 +12,20 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variantClasses: Record<Variant, string> = {
-  primary: 'bg-primary text-white hover:opacity-90 disabled:opacity-60',
-  secondary: 'bg-white text-ink border border-border hover:bg-surface-page disabled:opacity-60',
-  danger: 'bg-status-danger text-white hover:opacity-90 disabled:opacity-60',
+  primary: 'bg-primary text-white shadow-xs hover:bg-primary-800 active:bg-primary-900',
+  secondary:
+    'bg-white text-ink border border-border-strong shadow-xs hover:bg-surface-sunken active:bg-primary-50',
+  ghost: 'text-primary hover:bg-primary-50 active:bg-primary-100',
+  danger:
+    'bg-status-danger text-white shadow-xs hover:bg-[#912017] active:bg-[#7A1A13] focus-visible:ring-status-danger',
+  'danger-outline':
+    'bg-white text-status-danger border border-status-danger/40 hover:bg-status-danger-soft focus-visible:ring-status-danger',
 };
 
 const sizeClasses: Record<Size, string> = {
-  sm: 'px-3 py-1.5 text-xs',
-  md: 'px-4 py-2 text-sm',
+  sm: 'h-8 px-3 text-small',
+  md: 'h-10 px-4 text-body',
+  lg: 'h-11 px-5 text-lead',
 };
 
 export function Button({
@@ -33,37 +40,18 @@ export function Button({
   return (
     <button
       disabled={disabled ?? loading}
+      aria-busy={loading || undefined}
       className={[
-        'inline-flex items-center justify-center gap-2 rounded-md font-medium transition-opacity focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+        'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md font-semibold transition-colors duration-150',
+        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2',
+        'disabled:pointer-events-none disabled:opacity-50',
         variantClasses[variant],
         sizeClasses[size],
         className,
       ].join(' ')}
       {...props}
     >
-      {loading && (
-        <svg
-          className="h-4 w-4 animate-spin"
-          xmlns="http://www.w3.org/2000/svg"
-          fill="none"
-          viewBox="0 0 24 24"
-          aria-hidden="true"
-        >
-          <circle
-            className="opacity-25"
-            cx="12"
-            cy="12"
-            r="10"
-            stroke="currentColor"
-            strokeWidth="4"
-          />
-          <path
-            className="opacity-75"
-            fill="currentColor"
-            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
-          />
-        </svg>
-      )}
+      {loading && <LoaderCircle className="animate-spin" size={16} aria-hidden="true" />}
       {children}
     </button>
   );

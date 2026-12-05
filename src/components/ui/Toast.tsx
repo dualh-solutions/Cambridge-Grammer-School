@@ -1,51 +1,17 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { CircleCheck, CircleX, Info, X } from 'lucide-react';
 import { listeners, type ToastMessage } from '../../lib/toast';
 
 const iconMap: Record<ToastMessage['variant'], ReactNode> = {
-  success: (
-    <svg
-      className="h-4 w-4 shrink-0 text-status-success"
-      fill="none"
-      stroke="currentColor"
-      viewBox="0 0 24 24"
-      aria-hidden="true"
-    >
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-    </svg>
-  ),
-  error: (
-    <svg
-      className="h-4 w-4 shrink-0 text-status-danger"
-      fill="none"
-      stroke="currentColor"
-      viewBox="0 0 24 24"
-      aria-hidden="true"
-    >
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-    </svg>
-  ),
-  info: (
-    <svg
-      className="h-4 w-4 shrink-0 text-status-info"
-      fill="none"
-      stroke="currentColor"
-      viewBox="0 0 24 24"
-      aria-hidden="true"
-    >
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth={2}
-        d="M13 16h-1v-4h-1m1-4h.01"
-      />
-    </svg>
-  ),
+  success: <CircleCheck size={18} className="shrink-0 text-status-success" aria-hidden="true" />,
+  error: <CircleX size={18} className="shrink-0 text-status-danger" aria-hidden="true" />,
+  info: <Info size={18} className="shrink-0 text-status-info" aria-hidden="true" />,
 };
 
-const borderMap: Record<ToastMessage['variant'], string> = {
-  success: 'border-l-4 border-status-success',
-  error: 'border-l-4 border-status-danger',
-  info: 'border-l-4 border-status-info',
+const barMap: Record<ToastMessage['variant'], string> = {
+  success: 'bg-status-success',
+  error: 'bg-status-danger',
+  info: 'bg-status-info',
 };
 
 export function ToastContainer() {
@@ -62,19 +28,36 @@ export function ToastContainer() {
     };
   }, []);
 
+  function dismiss(id: string) {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }
+
   return (
     <div
       aria-live="polite"
       aria-label="Notifications"
-      className="fixed bottom-4 right-4 z-50 flex flex-col gap-2"
+      className="fixed inset-x-3 top-3 z-[60] flex flex-col gap-2 sm:inset-x-auto sm:right-4 sm:top-4 sm:w-[360px] print:hidden"
     >
       {toasts.map((t) => (
         <div
           key={t.id}
-          className={`flex items-center gap-2 rounded-md border border-border bg-surface px-3 py-2.5 shadow-md text-sm text-ink ${borderMap[t.variant]}`}
+          role={t.variant === 'error' ? 'alert' : 'status'}
+          className="relative flex items-start gap-3 overflow-hidden rounded-lg border border-border bg-white p-3.5 pl-4 shadow-pop animate-toast-in"
         >
+          <span
+            className={`absolute inset-y-0 left-0 w-1 ${barMap[t.variant]}`}
+            aria-hidden="true"
+          />
           {iconMap[t.variant]}
-          <span>{t.message}</span>
+          <span className="flex-1 text-small font-semibold text-ink">{t.message}</span>
+          <button
+            type="button"
+            onClick={() => dismiss(t.id)}
+            aria-label="Dismiss notification"
+            className="rounded p-0.5 text-ink-subtle hover:bg-surface-sunken hover:text-ink"
+          >
+            <X size={15} aria-hidden="true" />
+          </button>
         </div>
       ))}
     </div>

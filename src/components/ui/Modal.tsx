@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
+import { Info, TriangleAlert, X } from 'lucide-react';
 import { Button } from './Button';
 
 interface ModalProps {
@@ -7,9 +8,17 @@ interface ModalProps {
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
+  size?: 'sm' | 'md' | 'lg' | 'xl';
 }
 
-export function Modal({ open, title, onClose, children, footer }: ModalProps) {
+const sizeClasses: Record<NonNullable<ModalProps['size']>, string> = {
+  sm: 'sm:max-w-md',
+  md: 'sm:max-w-lg',
+  lg: 'sm:max-w-2xl',
+  xl: 'sm:max-w-3xl',
+};
+
+export function Modal({ open, title, onClose, children, footer, size = 'md' }: ModalProps) {
   useEffect(() => {
     if (!open) return;
     const handler = (e: KeyboardEvent) => {
@@ -23,7 +32,7 @@ export function Modal({ open, title, onClose, children, footer }: ModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-primary-950/50 p-0 backdrop-blur-[2px] animate-fade-in sm:items-center sm:p-4 print:bg-transparent print:backdrop-blur-none"
       role="dialog"
       aria-modal="true"
       aria-labelledby="modal-title"
@@ -31,36 +40,28 @@ export function Modal({ open, title, onClose, children, footer }: ModalProps) {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-md rounded-lg border border-border bg-surface shadow-lg">
-        <div className="flex items-center justify-between border-b border-border px-4 py-3">
-          <h2 id="modal-title" className="text-base font-semibold text-ink">
+      <div
+        className={`w-full ${sizeClasses[size]} max-h-[92dvh] overflow-y-auto rounded-t-xl rounded-b-none border border-border bg-white shadow-pop animate-sheet-in sm:rounded-xl sm:animate-modal-in print:max-h-none print:animate-none print:transform-none print:border-0 print:shadow-none`}
+      >
+        <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-border-strong sm:hidden print:hidden" />
+        <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-4 print:hidden">
+          <h2 id="modal-title" className="text-h2 text-ink">
             {title}
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="rounded p-1 text-ink-muted hover:bg-surface-page focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-surface-sunken hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
           >
-            <svg
-              className="h-4 w-4"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M6 18L18 6M6 6l12 12"
-              />
-            </svg>
+            <X size={18} aria-hidden="true" />
           </button>
         </div>
-        <div className="px-4 py-4">{children}</div>
+        <div className="px-5 py-5">{children}</div>
         {footer && (
-          <div className="flex justify-end gap-2 border-t border-border px-4 py-3">{footer}</div>
+          <div className="flex flex-col-reverse gap-2 rounded-b-xl border-t border-border bg-surface-sunken/60 px-5 py-4 sm:flex-row sm:justify-end print:hidden">
+            {footer}
+          </div>
         )}
       </div>
     </div>
@@ -88,23 +89,49 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
+  const isDanger = confirmVariant === 'danger';
+
   return (
     <Modal
       open={open}
       title={title}
+      size="sm"
       onClose={onCancel}
       footer={
         <>
-          <Button variant="secondary" onClick={onCancel} disabled={loading}>
+          <Button
+            variant="secondary"
+            className="w-full sm:w-auto"
+            onClick={onCancel}
+            disabled={loading}
+          >
             Cancel
           </Button>
-          <Button variant={confirmVariant} loading={loading} onClick={onConfirm}>
+          <Button
+            variant={confirmVariant}
+            className="w-full sm:w-auto"
+            loading={loading}
+            onClick={onConfirm}
+          >
             {confirmLabel}
           </Button>
         </>
       }
     >
-      <p className="text-sm text-ink">{message}</p>
+      <div className="flex flex-col items-center text-center">
+        <div
+          className={`mb-3 grid h-14 w-14 place-items-center rounded-full ${
+            isDanger ? 'bg-status-danger-soft text-status-danger' : 'bg-primary-50 text-primary'
+          }`}
+        >
+          {isDanger ? (
+            <TriangleAlert size={24} strokeWidth={1.75} aria-hidden="true" />
+          ) : (
+            <Info size={24} strokeWidth={1.75} aria-hidden="true" />
+          )}
+        </div>
+        <p className="text-body text-ink-muted">{message}</p>
+      </div>
     </Modal>
   );
 }
