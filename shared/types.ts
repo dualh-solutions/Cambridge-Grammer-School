@@ -417,3 +417,28 @@ export interface PublishedResult {
   position: number;
   publishedAt?: unknown;
 }
+
+// ─── Phase 7: Notices & Audit Log ──────────────────────────────────────────────
+
+export interface Announcement {
+  id: string;
+  title: string;
+  body: string;
+  audienceKeys: string[]; // e.g. ['all'], ['teachers'], ['students'], ['class:grade-5']
+  pinned: boolean;
+  expiresAt: string | null; // YYYY-MM-DD or null (never expires)
+  createdBy: string;
+  createdAt?: unknown;
+}
+
+export interface AuditLogEntry {
+  id: string;
+  at?: unknown;
+  actorUid: string;
+  actorRole: UserRole | 'system';
+  action: string;
+  entityType: string;
+  entityId: string;
+  summary: string;
+  meta?: Record<string, unknown>;
+}

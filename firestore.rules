@@ -33,6 +33,10 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/teachers/$(myId())).data.get('sectionIds', []);
     }
 
+    function studentClassKey() {
+      return 'class:' + get(/databases/$(database)/documents/students/$(myId())).data.get('currentClassId', '');
+    }
+
     // Users: signed-in user can read own profile (even during mustChange); admin reads all; no client writes.
     match /users/{uid} {
       allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin());
@@ -166,6 +170,14 @@ service cloud.firestore {
       allow list: if isAdmin()
         || (isStudent() && resource.data.studentId == myId());
       allow write: if false;
+    }
+
+    // Phase 7: Announcements (notices) — admin all; teacher/student scoped by audienceKeys
+    match /announcements/{id} {
+      allow read: if isAdmin()
+        || (isTeacher() && resource.data.audienceKeys.hasAny(['all', 'teachers']))
+        || (isStudent() && resource.data.audienceKeys.hasAny(['all', 'students', studentClassKey()]));
+      allow write: if isAdmin();
     }
 
     // Audit logs: admin read only, server write only.

@@ -23,14 +23,14 @@ import { StudentFeesPage } from '../features/fees/StudentFeesPage';
 import { AdminExamsPage } from '../features/exams/AdminExamsPage';
 import { TeacherMarksPage } from '../features/exams/TeacherMarksPage';
 import { StudentResultsPage } from '../features/exams/StudentResultsPage';
-import {
-  AdminDashboard,
-  DeactivatedPage,
-  ForbiddenPage,
-  NotFoundPage,
-  StudentDashboard,
-  TeacherDashboard,
-} from './pages/index';
+import { AdminNoticesPage } from '../features/notices/AdminNoticesPage';
+import { StudentNoticesPage, TeacherNoticesPage } from '../features/notices/NoticeBoardPage';
+import { ReportsPage } from '../features/reports/ReportsPage';
+import { AuditLogPage } from '../features/reports/AuditLogPage';
+import { AdminDashboard } from '../features/dashboards/AdminDashboard';
+import { TeacherDashboard } from '../features/dashboards/TeacherDashboard';
+import { StudentDashboard } from '../features/dashboards/StudentDashboard';
+import { DeactivatedPage, ForbiddenPage, NotFoundPage } from './pages/index';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -89,6 +89,9 @@ function AppRoutes() {
         <Route path="attendance" element={<AdminAttendancePage />} />
         <Route path="fees" element={<AdminFeesPage />} />
         <Route path="exams" element={<AdminExamsPage />} />
+        <Route path="notices" element={<AdminNoticesPage />} />
+        <Route path="reports" element={<ReportsPage />} />
+        <Route path="audit" element={<AuditLogPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
 
@@ -104,6 +107,7 @@ function AppRoutes() {
         <Route index element={<TeacherDashboard />} />
         <Route path="attendance" element={<TeacherAttendancePage />} />
         <Route path="marks" element={<TeacherMarksPage />} />
+        <Route path="notices" element={<TeacherNoticesPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
 
@@ -120,6 +124,7 @@ function AppRoutes() {
         <Route path="attendance" element={<StudentAttendancePage />} />
         <Route path="fees" element={<StudentFeesPage />} />
         <Route path="results" element={<StudentResultsPage />} />
+        <Route path="notices" element={<StudentNoticesPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
 
