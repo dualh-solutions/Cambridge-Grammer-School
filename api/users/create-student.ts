@@ -1,13 +1,13 @@
 import { FieldValue } from 'firebase-admin/firestore';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { createStudentSchema } from '../../shared/schemas/people';
-import { ADMIN_ROLES } from '../../shared/types';
-import { getAdminAuth, getAdminDb } from '../_lib/admin';
-import { writeAuditLog } from '../_lib/audit';
-import { verifyCaller } from '../_lib/auth';
-import { parseBody, requirePost, sendError, sendJson } from '../_lib/http';
-import { buildLoginEmail, normalizeId } from '../_lib/ids';
-import { generateTempPassword } from '../_lib/passwords';
+import { createStudentSchema } from '../../shared/schemas/people.js';
+import { ADMIN_ROLES } from '../../shared/types.js';
+import { getAdminAuth, getAdminDb } from '../_lib/admin.js';
+import { writeAuditLog } from '../_lib/audit.js';
+import { verifyCaller } from '../_lib/auth.js';
+import { parseBody, requirePost, sendError, sendJson } from '../_lib/http.js';
+import { buildLoginEmail, normalizeId } from '../_lib/ids.js';
+import { generateTempPassword } from '../_lib/passwords.js';
 
 const LOGIN_DOMAIN = process.env.LOGIN_EMAIL_DOMAIN || 'cambridge-school.com';
 

@@ -1,9 +1,9 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { z } from 'zod';
-import { ADMIN_ROLES } from '../../shared/types';
-import { verifyCaller } from '../_lib/auth';
-import { parseBody, requirePost, sendJson } from '../_lib/http';
-import { syncTeacherAssignments } from '../_lib/teachers';
+import { ADMIN_ROLES } from '../../shared/types.js';
+import { verifyCaller } from '../_lib/auth.js';
+import { parseBody, requirePost, sendJson } from '../_lib/http.js';
+import { syncTeacherAssignments } from '../_lib/teachers.js';
 
 const syncTeacherSchema = z.object({
   teacherId: z.string().trim().min(1),

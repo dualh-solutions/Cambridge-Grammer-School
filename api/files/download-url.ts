@@ -1,10 +1,10 @@
 import { GetObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { fileDownloadUrlSchema } from '../../shared/schemas/people';
-import { verifyCaller } from '../_lib/auth';
-import { parseBody, requirePost, sendError, sendJson } from '../_lib/http';
-import { getR2Bucket, getR2Client } from '../_lib/r2';
+import { fileDownloadUrlSchema } from '../../shared/schemas/people.js';
+import { verifyCaller } from '../_lib/auth.js';
+import { parseBody, requirePost, sendError, sendJson } from '../_lib/http.js';
+import { getR2Bucket, getR2Client } from '../_lib/r2.js';
 
 export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
   if (!requirePost(req, res)) return;

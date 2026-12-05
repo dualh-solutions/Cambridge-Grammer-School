@@ -1,8 +1,8 @@
 import { timingSafeEqual } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
-import { getAdminDb } from './_lib/admin';
-import { getR2Bucket, getR2Client } from './_lib/r2';
+import { getAdminDb } from './_lib/admin.js';
+import { getR2Bucket, getR2Client } from './_lib/r2.js';
 
 function sendJson(res: ServerResponse, status: number, payload: unknown): void {
   res.statusCode = status;

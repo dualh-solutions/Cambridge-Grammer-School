@@ -1,11 +1,11 @@
 import { FieldValue } from 'firebase-admin/firestore';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { z } from 'zod';
-import { ADMIN_ROLES } from '../../shared/types';
-import { getAdminDb } from '../_lib/admin';
-import { writeAuditLog } from '../_lib/audit';
-import { verifyCaller } from '../_lib/auth';
-import { parseBody, requirePost, sendError, sendJson } from '../_lib/http';
+import { ADMIN_ROLES } from '../../shared/types.js';
+import { getAdminDb } from '../_lib/admin.js';
+import { writeAuditLog } from '../_lib/audit.js';
+import { verifyCaller } from '../_lib/auth.js';
+import { parseBody, requirePost, sendError, sendJson } from '../_lib/http.js';
 
 const confirmUploadSchema = z.object({
   target: z.enum(['student-photo', 'student-document', 'school-logo']),

@@ -6,7 +6,7 @@ import type {
   PublishedResult,
   SectionSubject,
   SubjectResult,
-} from '../../shared/types';
+} from '../../shared/types.js';
 
 export function resolveGrade(percentage: number, bands: GradingBand[]): string {
   const sorted = [...bands].sort((a, b) => b.min - a.min);

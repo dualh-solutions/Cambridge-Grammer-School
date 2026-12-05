@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { examFormSchema, marksSheetSchema, publishExamSchema } from './exams';
+import { examFormSchema, marksSheetSchema, publishExamSchema } from './exams.js';
 
 describe('exams schemas', () => {
   it('validates exam creation form and enforces endDate >= startDate', () => {

@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { computeSectionPublishedResults, resolveGrade, roundPercentage } from './exams';
-import type { Enrollment, Exam, GradingBand, MarksSheet, SectionSubject } from '../../shared/types';
+import { computeSectionPublishedResults, resolveGrade, roundPercentage } from './exams.js';
+import type {
+  Enrollment,
+  Exam,
+  GradingBand,
+  MarksSheet,
+  SectionSubject,
+} from '../../shared/types.js';
 
 const BANDS: GradingBand[] = [
   { min: 90, grade: 'A*' },

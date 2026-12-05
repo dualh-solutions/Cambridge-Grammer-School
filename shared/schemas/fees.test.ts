@@ -7,7 +7,7 @@ import {
   reversePaymentSchema,
   updateDiscountsSchema,
   waiveInvoiceLineSchema,
-} from './fees';
+} from './fees.js';
 
 describe('fees schemas', () => {
   it('validates fee structure with non-negative integer tuition', () => {

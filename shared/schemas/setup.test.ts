@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildSectionId, buildSectionSubjectId, normalizeId } from '../ids';
+import { buildSectionId, buildSectionSubjectId, normalizeId } from '../ids.js';
 import {
   classSchema,
   feeTypeSchema,
@@ -8,7 +8,7 @@ import {
   sectionSchema,
   sessionSchema,
   subjectSchema,
-} from './setup';
+} from './setup.js';
 
 describe('Phase 2 ID builders', () => {
   it('builds deterministic section IDs', () => {

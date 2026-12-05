@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import type { UserRole } from '../../shared/types';
-import { getAdminAuth } from './admin';
-import { sendError } from './http';
+import type { UserRole } from '../../shared/types.js';
+import { getAdminAuth } from './admin.js';
+import { sendError } from './http.js';
 
 const VALID_ROLES = new Set<UserRole>(['superadmin', 'admin', 'teacher', 'student']);
 

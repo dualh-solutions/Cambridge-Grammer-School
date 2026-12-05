@@ -1,8 +1,8 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { getAdminAuth, getAdminDb } from '../_lib/admin';
-import { writeAuditLog } from '../_lib/audit';
-import { verifyCaller } from '../_lib/auth';
-import { requirePost, sendError, sendJson } from '../_lib/http';
+import { getAdminAuth, getAdminDb } from '../_lib/admin.js';
+import { writeAuditLog } from '../_lib/audit.js';
+import { verifyCaller } from '../_lib/auth.js';
+import { requirePost, sendError, sendJson } from '../_lib/http.js';
 
 const MAX_AUTH_AGE_SECONDS = 300;
 

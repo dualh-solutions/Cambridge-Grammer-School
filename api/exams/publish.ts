@@ -5,7 +5,7 @@
  */
 import { FieldValue } from 'firebase-admin/firestore';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { publishExamSchema } from '../../shared/schemas/exams';
+import { publishExamSchema } from '../../shared/schemas/exams.js';
 import {
   ADMIN_ROLES,
   type Enrollment,
@@ -13,12 +13,12 @@ import {
   type GradingBand,
   type MarksSheet,
   type SectionSubject,
-} from '../../shared/types';
-import { getAdminDb } from '../_lib/admin';
-import { writeAuditLog } from '../_lib/audit';
-import { verifyCaller } from '../_lib/auth';
-import { computeSectionPublishedResults } from '../_lib/exams';
-import { parseBody, requirePost, sendError, sendJson } from '../_lib/http';
+} from '../../shared/types.js';
+import { getAdminDb } from '../_lib/admin.js';
+import { writeAuditLog } from '../_lib/audit.js';
+import { verifyCaller } from '../_lib/auth.js';
+import { computeSectionPublishedResults } from '../_lib/exams.js';
+import { parseBody, requirePost, sendError, sendJson } from '../_lib/http.js';
 
 const DEFAULT_BANDS: GradingBand[] = [
   { min: 90, grade: 'A*' },

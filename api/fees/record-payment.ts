@@ -8,13 +8,13 @@
  */
 import { FieldValue } from 'firebase-admin/firestore';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { recordPaymentSchema } from '../../shared/schemas/fees';
-import { ADMIN_ROLES, type Invoice, type PaymentRecord } from '../../shared/types';
-import { getAdminDb } from '../_lib/admin';
-import { writeAuditLog } from '../_lib/audit';
-import { verifyCaller } from '../_lib/auth';
-import { formatReceiptNo, recomputeInvoiceTotals } from '../_lib/fees';
-import { parseBody, requirePost, sendError, sendJson } from '../_lib/http';
+import { recordPaymentSchema } from '../../shared/schemas/fees.js';
+import { ADMIN_ROLES, type Invoice, type PaymentRecord } from '../../shared/types.js';
+import { getAdminDb } from '../_lib/admin.js';
+import { writeAuditLog } from '../_lib/audit.js';
+import { verifyCaller } from '../_lib/auth.js';
+import { formatReceiptNo, recomputeInvoiceTotals } from '../_lib/fees.js';
+import { parseBody, requirePost, sendError, sendJson } from '../_lib/http.js';
 
 export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
   if (!requirePost(req, res)) return;
@@ -150,7 +150,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       action: 'fees.record_payment',
       entityType: 'payment',
       entityId: result.paymentId,
-      summary: `Rs ${result.amount.toLocaleString()} ${body.method} on ${result.voucherNo} (${result.studentName}) — Receipt ${result.receiptNo}`,
+      summary: `Rs ${result.amount.toLocaleString()} ${body.method} on ${result.voucherNo} (${result.studentName}) â€” Receipt ${result.receiptNo}`,
       meta: {
         invoiceId: body.invoiceId,
         amount: result.amount,

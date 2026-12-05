@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildLoginEmail, normalizeId } from './ids';
+import { buildLoginEmail, normalizeId } from './ids.js';
 
 describe('normalizeId', () => {
   it('trims and lowercases standard IDs', () => {

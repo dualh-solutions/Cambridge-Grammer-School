@@ -4,12 +4,12 @@
  * so students immediately cease seeing results until re-published.
  */
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { publishExamSchema } from '../../shared/schemas/exams';
-import { ADMIN_ROLES, type Exam } from '../../shared/types';
-import { getAdminDb } from '../_lib/admin';
-import { writeAuditLog } from '../_lib/audit';
-import { verifyCaller } from '../_lib/auth';
-import { parseBody, requirePost, sendError, sendJson } from '../_lib/http';
+import { publishExamSchema } from '../../shared/schemas/exams.js';
+import { ADMIN_ROLES, type Exam } from '../../shared/types.js';
+import { getAdminDb } from '../_lib/admin.js';
+import { writeAuditLog } from '../_lib/audit.js';
+import { verifyCaller } from '../_lib/auth.js';
+import { parseBody, requirePost, sendError, sendJson } from '../_lib/http.js';
 
 export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
   if (!requirePost(req, res)) return;

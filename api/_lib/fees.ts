@@ -1,4 +1,4 @@
-import type { FeeDiscount, FeeStructure, InvoiceLine, InvoiceStatus } from '../../shared/types';
+import type { FeeDiscount, FeeStructure, InvoiceLine, InvoiceStatus } from '../../shared/types.js';
 
 const MONTH_ABBR = [
   'Jan',

@@ -5,8 +5,8 @@ import {
   formatReceiptNo,
   formatVoucherNo,
   recomputeInvoiceTotals,
-} from './fees';
-import type { FeeDiscount, FeeStructure } from '../../shared/types';
+} from './fees.js';
+import type { FeeDiscount, FeeStructure } from '../../shared/types.js';
 
 describe('fee calculation helpers', () => {
   const structure: FeeStructure = {

@@ -21,7 +21,7 @@ vi.mock('./_lib/r2', () => ({
   getR2Bucket: () => 'test-bucket',
 }));
 
-import handler from './health';
+import handler from './health.js';
 
 function createMockReq(method: string, url: string, headers: Record<string, string> = {}) {
   return {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { announcementSchema, isNoticeExpired, sortNotices } from './notices';
-import type { Announcement } from '../types';
+import { announcementSchema, isNoticeExpired, sortNotices } from './notices.js';
+import type { Announcement } from '../types.js';
 
 describe('notices schema and helpers', () => {
   it('validates announcement payload', () => {

@@ -1,10 +1,10 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { BACKUP_COLLECTIONS } from '../../shared/schemas/promotion';
-import { ADMIN_ROLES } from '../../shared/types';
-import { getAdminDb } from '../_lib/admin';
-import { writeAuditLog } from '../_lib/audit';
-import { verifyCaller } from '../_lib/auth';
-import { requirePost, sendError, sendJson } from '../_lib/http';
+import { BACKUP_COLLECTIONS } from '../../shared/schemas/promotion.js';
+import { ADMIN_ROLES } from '../../shared/types.js';
+import { getAdminDb } from '../_lib/admin.js';
+import { writeAuditLog } from '../_lib/audit.js';
+import { verifyCaller } from '../_lib/auth.js';
+import { requirePost, sendError, sendJson } from '../_lib/http.js';
 
 export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
   if (!requirePost(req, res)) return;

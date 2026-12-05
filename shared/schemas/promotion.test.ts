@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { restoreBackupSchema, runPromotionSchema } from './promotion';
+import { restoreBackupSchema, runPromotionSchema } from './promotion.js';
 
 describe('promotion and backup schemas', () => {
   it('validates promotion payload and rejects same-session promotion', () => {

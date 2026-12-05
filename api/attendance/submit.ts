@@ -12,12 +12,12 @@
  */
 import { FieldValue } from 'firebase-admin/firestore';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import type { AttendanceStatus } from '../../shared/schemas/attendance';
-import { submitAttendanceSchema } from '../../shared/schemas/attendance';
-import { getAdminDb } from '../_lib/admin';
-import { writeAuditLog } from '../_lib/audit';
-import { verifyCaller } from '../_lib/auth';
-import { parseBody, requirePost, sendError, sendJson } from '../_lib/http';
+import type { AttendanceStatus } from '../../shared/schemas/attendance.js';
+import { submitAttendanceSchema } from '../../shared/schemas/attendance.js';
+import { getAdminDb } from '../_lib/admin.js';
+import { writeAuditLog } from '../_lib/audit.js';
+import { verifyCaller } from '../_lib/auth.js';
+import { parseBody, requirePost, sendError, sendJson } from '../_lib/http.js';
 
 function todayISO(): string {
   return new Date().toISOString().slice(0, 10);

@@ -1,4 +1,4 @@
-import { getAdminDb } from './admin';
+import { getAdminDb } from './admin.js';
 
 /**
  * Recomputes and updates a teacher's `sectionIds` and `classTeacherOf` fields

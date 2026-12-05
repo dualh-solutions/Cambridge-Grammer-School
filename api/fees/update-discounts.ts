@@ -3,12 +3,12 @@
  * Updates a student's fee discounts (`feeProfiles/{sessionId}_{studentId}`) with audit trail.
  */
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { updateDiscountsSchema } from '../../shared/schemas/fees';
-import { ADMIN_ROLES } from '../../shared/types';
-import { getAdminDb } from '../_lib/admin';
-import { writeAuditLog } from '../_lib/audit';
-import { verifyCaller } from '../_lib/auth';
-import { parseBody, requirePost, sendError, sendJson } from '../_lib/http';
+import { updateDiscountsSchema } from '../../shared/schemas/fees.js';
+import { ADMIN_ROLES } from '../../shared/types.js';
+import { getAdminDb } from '../_lib/admin.js';
+import { writeAuditLog } from '../_lib/audit.js';
+import { verifyCaller } from '../_lib/auth.js';
+import { parseBody, requirePost, sendError, sendJson } from '../_lib/http.js';
 
 export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
   if (!requirePost(req, res)) return;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { correctAttendanceSchema, submitAttendanceSchema } from './attendance';
+import { correctAttendanceSchema, submitAttendanceSchema } from './attendance.js';
 
 describe('submitAttendanceSchema', () => {
   it('accepts a valid submission payload', () => {

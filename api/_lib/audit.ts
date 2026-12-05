@@ -1,6 +1,6 @@
 import { FieldValue } from 'firebase-admin/firestore';
-import type { UserRole } from '../../shared/types';
-import { getAdminDb } from './admin';
+import type { UserRole } from '../../shared/types.js';
+import { getAdminDb } from './admin.js';
 
 export interface AuditEntryInput {
   actorUid: string;

@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { ZodType } from 'zod';
-import type { ApiErrorCode } from '../../shared/types';
+import type { ApiErrorCode } from '../../shared/types.js';
 
 const MAX_BODY_BYTES = 64 * 1024;
 

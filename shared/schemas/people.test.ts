@@ -8,7 +8,7 @@ import {
   updateStudentSchema,
   updateTeacherSchema,
   withdrawStudentSchema,
-} from './people';
+} from './people.js';
 
 describe('Phase 3 Zod Schemas', () => {
   it('validates create student schema with optional initial enrollment', () => {

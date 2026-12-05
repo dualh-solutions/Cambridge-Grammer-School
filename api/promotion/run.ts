@@ -6,12 +6,12 @@
  */
 import { FieldValue } from 'firebase-admin/firestore';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { runPromotionSchema } from '../../shared/schemas/promotion';
-import { ADMIN_ROLES } from '../../shared/types';
-import { getAdminAuth, getAdminDb } from '../_lib/admin';
-import { writeAuditLog } from '../_lib/audit';
-import { verifyCaller } from '../_lib/auth';
-import { parseBody, requirePost, sendJson } from '../_lib/http';
+import { runPromotionSchema } from '../../shared/schemas/promotion.js';
+import { ADMIN_ROLES } from '../../shared/types.js';
+import { getAdminAuth, getAdminDb } from '../_lib/admin.js';
+import { writeAuditLog } from '../_lib/audit.js';
+import { verifyCaller } from '../_lib/auth.js';
+import { parseBody, requirePost, sendJson } from '../_lib/http.js';
 
 export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
   if (!requirePost(req, res)) return;
@@ -143,7 +143,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     action: 'promotion.run',
     entityType: 'session',
     entityId: `${body.fromSessionId}_to_${body.toSessionId}`,
-    summary: `Promotion ${body.fromSessionId} → ${body.toSessionId}: promoted=${promotedCount}, heldBack=${heldBackCount}, graduated=${graduatedCount}, withdrawn=${withdrawnCount}`,
+    summary: `Promotion ${body.fromSessionId} â†’ ${body.toSessionId}: promoted=${promotedCount}, heldBack=${heldBackCount}, graduated=${graduatedCount}, withdrawn=${withdrawnCount}`,
     meta: {
       fromSessionId: body.fromSessionId,
       toSessionId: body.toSessionId,

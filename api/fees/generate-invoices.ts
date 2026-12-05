@@ -5,23 +5,23 @@
  */
 import { FieldValue } from 'firebase-admin/firestore';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { generateInvoicesSchema } from '../../shared/schemas/fees';
+import { generateInvoicesSchema } from '../../shared/schemas/fees.js';
 import {
   ADMIN_ROLES,
   type Enrollment,
   type FeeProfile,
   type FeeStructure,
-} from '../../shared/types';
-import { getAdminDb } from '../_lib/admin';
-import { writeAuditLog } from '../_lib/audit';
-import { verifyCaller } from '../_lib/auth';
+} from '../../shared/types.js';
+import { getAdminDb } from '../_lib/admin.js';
+import { writeAuditLog } from '../_lib/audit.js';
+import { verifyCaller } from '../_lib/auth.js';
 import {
   buildInitialInvoiceLines,
   computeDueDate,
   formatVoucherNo,
   recomputeInvoiceTotals,
-} from '../_lib/fees';
-import { parseBody, requirePost, sendJson } from '../_lib/http';
+} from '../_lib/fees.js';
+import { parseBody, requirePost, sendJson } from '../_lib/http.js';
 
 const MAX_PER_CALL = 200;
 

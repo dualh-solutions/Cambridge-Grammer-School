@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { Announcement } from '../types';
+import type { Announcement } from '../types.js';
 
 export const announcementSchema = z.object({
   title: z.string().trim().min(2, 'Title is required').max(120),

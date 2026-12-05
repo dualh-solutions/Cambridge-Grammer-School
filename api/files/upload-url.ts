@@ -7,13 +7,13 @@ import {
   MAX_DOC_SIZE,
   MAX_PHOTO_SIZE,
   fileUploadUrlSchema,
-} from '../../shared/schemas/people';
-import { ADMIN_ROLES } from '../../shared/types';
-import { writeAuditLog } from '../_lib/audit';
-import { verifyCaller } from '../_lib/auth';
-import { parseBody, requirePost, sendError, sendJson } from '../_lib/http';
-import { normalizeId } from '../_lib/ids';
-import { getR2Bucket, getR2Client } from '../_lib/r2';
+} from '../../shared/schemas/people.js';
+import { ADMIN_ROLES } from '../../shared/types.js';
+import { writeAuditLog } from '../_lib/audit.js';
+import { verifyCaller } from '../_lib/auth.js';
+import { parseBody, requirePost, sendError, sendJson } from '../_lib/http.js';
+import { normalizeId } from '../_lib/ids.js';
+import { getR2Bucket, getR2Client } from '../_lib/r2.js';
 
 export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
   if (!requirePost(req, res)) return;
@@ -36,7 +36,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       return;
     }
     if (body.size > MAX_PHOTO_SIZE) {
-      sendError(res, 400, 'VALIDATION', 'Photo size must be ≤ 500 KB');
+      sendError(res, 400, 'VALIDATION', 'Photo size must be â‰¤ 500 KB');
       return;
     }
     const cleanStudentId = normalizeId(body.studentId);
@@ -51,7 +51,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       return;
     }
     if (body.size > MAX_DOC_SIZE) {
-      sendError(res, 400, 'VALIDATION', 'Document size must be ≤ 5 MB');
+      sendError(res, 400, 'VALIDATION', 'Document size must be â‰¤ 5 MB');
       return;
     }
     const cleanStudentId = normalizeId(body.studentId);
@@ -63,7 +63,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       return;
     }
     if (body.size > MAX_PHOTO_SIZE) {
-      sendError(res, 400, 'VALIDATION', 'Logo size must be ≤ 500 KB');
+      sendError(res, 400, 'VALIDATION', 'Logo size must be â‰¤ 500 KB');
       return;
     }
     r2Key = `school/logo.png`;
