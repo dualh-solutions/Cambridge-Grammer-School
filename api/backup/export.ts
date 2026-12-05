@@ -1,31 +1,10 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { BACKUP_COLLECTIONS } from '../../shared/schemas/promotion';
 import { ADMIN_ROLES } from '../../shared/types';
 import { getAdminDb } from '../_lib/admin';
+import { writeAuditLog } from '../_lib/audit';
 import { verifyCaller } from '../_lib/auth';
 import { requirePost, sendError, sendJson } from '../_lib/http';
-
-const ALLOWED_COLLECTIONS = [
-  'settings',
-  'sessions',
-  'classes',
-  'sections',
-  'subjects',
-  'sectionSubjects',
-  'students',
-  'teachers',
-  'enrollments',
-  'feeTypes',
-  'feeStructures',
-  'feeProfiles',
-  'invoices',
-  'payments',
-  'exams',
-  'marks',
-  'publishedResults',
-  'studentDocuments',
-  'announcements',
-  'auditLogs',
-] as const;
 
 export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
   if (!requirePost(req, res)) return;
@@ -37,16 +16,17 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   const collectionName = url.searchParams.get('collection');
   const limitParam = Math.min(Number(url.searchParams.get('limit') || 100), 200);
   const startAfterId = url.searchParams.get('cursor');
+  const recordAudit = url.searchParams.get('recordAudit') === '1';
 
   if (
     !collectionName ||
-    !ALLOWED_COLLECTIONS.includes(collectionName as (typeof ALLOWED_COLLECTIONS)[number])
+    !BACKUP_COLLECTIONS.includes(collectionName as (typeof BACKUP_COLLECTIONS)[number])
   ) {
     sendError(
       res,
       400,
       'VALIDATION',
-      `Invalid collection name. Allowed: ${ALLOWED_COLLECTIONS.join(', ')}`,
+      `Invalid collection name. Allowed: ${BACKUP_COLLECTIONS.join(', ')}`,
     );
     return;
   }
@@ -69,6 +49,17 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
 
   const nextCursor =
     snapshot.docs.length === limitParam ? snapshot.docs[snapshot.docs.length - 1].id : null;
+
+  if (recordAudit && nextCursor === null) {
+    await writeAuditLog({
+      actorUid: caller.uid,
+      actorRole: caller.role,
+      action: 'backup.export',
+      entityType: 'backup',
+      entityId: new Date().toISOString().slice(0, 10),
+      summary: `Exported backup (finalized at collection ${collectionName})`,
+    });
+  }
 
   sendJson(res, 200, {
     ok: true,

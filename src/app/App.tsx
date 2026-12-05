@@ -27,6 +27,8 @@ import { AdminNoticesPage } from '../features/notices/AdminNoticesPage';
 import { StudentNoticesPage, TeacherNoticesPage } from '../features/notices/NoticeBoardPage';
 import { ReportsPage } from '../features/reports/ReportsPage';
 import { AuditLogPage } from '../features/reports/AuditLogPage';
+import { BackupPage } from '../features/admin/BackupPage';
+import { PromotionPage } from '../features/admin/PromotionPage';
 import { AdminDashboard } from '../features/dashboards/AdminDashboard';
 import { TeacherDashboard } from '../features/dashboards/TeacherDashboard';
 import { StudentDashboard } from '../features/dashboards/StudentDashboard';
@@ -92,6 +94,8 @@ function AppRoutes() {
         <Route path="notices" element={<AdminNoticesPage />} />
         <Route path="reports" element={<ReportsPage />} />
         <Route path="audit" element={<AuditLogPage />} />
+        <Route path="backup" element={<BackupPage />} />
+        <Route path="promotion" element={<PromotionPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
 

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
@@ -360,13 +361,21 @@ export function ClassesSessionsPage() {
       {/* Tab 2: Sessions */}
       {tab === 'sessions' && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm text-ink-muted">
               Only one session can be marked current at a time.
             </p>
-            <Button size="sm" onClick={() => setSessionModal({ open: true })}>
-              + Add Session
-            </Button>
+            <div className="flex items-center gap-2">
+              <Link
+                to="/admin/promotion"
+                className="rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-ink hover:bg-surface-page"
+              >
+                End-of-Session Promotion →
+              </Link>
+              <Button size="sm" onClick={() => setSessionModal({ open: true })}>
+                + Add Session
+              </Button>
+            </div>
           </div>
 
           {sessions.length === 0 ? (
