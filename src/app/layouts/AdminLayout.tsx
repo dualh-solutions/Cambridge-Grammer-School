@@ -1,128 +1,138 @@
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import {
+  BarChart3,
+  CalendarCheck,
+  CalendarRange,
+  DatabaseBackup,
+  GraduationCap,
+  LayoutDashboard,
+  LogOut,
+  Megaphone,
+  Menu,
+  NotebookPen,
+  School,
+  ScrollText,
+  Settings,
+  TrendingUp,
+  UsersRound,
+  Wallet,
+  X,
+} from 'lucide-react';
+import { Avatar, BrandMark } from '../../components/ui/Card';
+import { Badge } from '../../components/ui/Badge';
+import { UserMenu } from '../../components/ui/UserMenu';
 import { useAuth, useAuthUser } from '../../features/auth/useAuth';
+import { getDownloadUrl } from '../../features/people/peopleApi';
+import { useSchoolSettings } from '../../features/setup/useSetupQueries';
 
 interface NavItem {
   label: string;
   to: string;
   icon: ReactNode;
+  end?: boolean;
 }
 
-function NavIcon({ path }: { path: string }) {
-  return (
-    <svg
-      className="h-4 w-4 shrink-0"
-      fill="none"
-      stroke="currentColor"
-      viewBox="0 0 24 24"
-      aria-hidden="true"
-    >
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d={path} />
-    </svg>
-  );
-}
-
-const adminNav: NavItem[] = [
+const navGroups: Array<{ title: string; items: NavItem[] }> = [
   {
-    label: 'Dashboard',
-    to: '/admin',
-    icon: (
-      <NavIcon path="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-    ),
+    title: 'Overview',
+    items: [
+      {
+        label: 'Dashboard',
+        to: '/admin',
+        icon: <LayoutDashboard size={18} strokeWidth={1.75} />,
+        end: true,
+      },
+    ],
   },
   {
-    label: 'Students',
-    to: '/admin/students',
-    icon: (
-      <NavIcon path="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197" />
-    ),
+    title: 'People',
+    items: [
+      {
+        label: 'Students',
+        to: '/admin/students',
+        icon: <GraduationCap size={18} strokeWidth={1.75} />,
+      },
+      {
+        label: 'Teachers',
+        to: '/admin/teachers',
+        icon: <UsersRound size={18} strokeWidth={1.75} />,
+      },
+    ],
   },
   {
-    label: 'Teachers',
-    to: '/admin/teachers',
-    icon: (
-      <NavIcon path="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
-    ),
+    title: 'Academics',
+    items: [
+      {
+        label: 'Classes & sessions',
+        to: '/admin/classes',
+        icon: <School size={18} strokeWidth={1.75} />,
+      },
+      {
+        label: 'Attendance',
+        to: '/admin/attendance',
+        icon: <CalendarCheck size={18} strokeWidth={1.75} />,
+      },
+      { label: 'Exams', to: '/admin/exams', icon: <NotebookPen size={18} strokeWidth={1.75} /> },
+      {
+        label: 'Promotion',
+        to: '/admin/promotion',
+        icon: <TrendingUp size={18} strokeWidth={1.75} />,
+      },
+    ],
   },
   {
-    label: 'Classes & Sessions',
-    to: '/admin/classes',
-    icon: (
-      <NavIcon path="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-    ),
+    title: 'Finance',
+    items: [{ label: 'Fees', to: '/admin/fees', icon: <Wallet size={18} strokeWidth={1.75} /> }],
   },
   {
-    label: 'Attendance',
-    to: '/admin/attendance',
-    icon: (
-      <NavIcon path="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
-    ),
+    title: 'Communication',
+    items: [
+      { label: 'Notices', to: '/admin/notices', icon: <Megaphone size={18} strokeWidth={1.75} /> },
+    ],
   },
   {
-    label: 'Fees',
-    to: '/admin/fees',
-    icon: (
-      <NavIcon path="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
-    ),
-  },
-  {
-    label: 'Exams & Results',
-    to: '/admin/exams',
-    icon: (
-      <NavIcon path="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-    ),
-  },
-  {
-    label: 'Notices',
-    to: '/admin/notices',
-    icon: (
-      <NavIcon path="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-    ),
-  },
-  {
-    label: 'Reports',
-    to: '/admin/reports',
-    icon: (
-      <NavIcon path="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-    ),
-  },
-  {
-    label: 'Settings',
-    to: '/admin/settings',
-    icon: (
-      <NavIcon path="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-    ),
-  },
-  {
-    label: 'Audit Log',
-    to: '/admin/audit',
-    icon: (
-      <NavIcon path="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-    ),
-  },
-  {
-    label: 'Backup',
-    to: '/admin/backup',
-    icon: <NavIcon path="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />,
+    title: 'Insights & system',
+    items: [
+      { label: 'Reports', to: '/admin/reports', icon: <BarChart3 size={18} strokeWidth={1.75} /> },
+      { label: 'Audit log', to: '/admin/audit', icon: <ScrollText size={18} strokeWidth={1.75} /> },
+      {
+        label: 'Backup',
+        to: '/admin/backup',
+        icon: <DatabaseBackup size={18} strokeWidth={1.75} />,
+      },
+      { label: 'Settings', to: '/admin/settings', icon: <Settings size={18} strokeWidth={1.75} /> },
+    ],
   },
 ];
 
-function SidebarLink({ item }: { item: NavItem }) {
+function SidebarLink({ item, onNavigate }: { item: NavItem; onNavigate?: () => void }) {
   return (
     <NavLink
       to={item.to}
-      end={item.to === '/admin'}
+      end={item.end}
+      onClick={onNavigate}
       className={({ isActive }) =>
         [
-          'flex items-center gap-2.5 rounded-md px-3 py-2 text-sm transition-colors',
+          'group relative flex items-center gap-3 rounded-md px-3 py-2 text-body font-medium transition-colors',
+          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-400',
           isActive
-            ? 'bg-primary-soft font-medium text-primary'
-            : 'text-ink-muted hover:bg-surface-page hover:text-ink',
+            ? 'bg-white/10 text-white before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-r-full before:bg-accent-400'
+            : 'text-primary-100 hover:bg-white/10 hover:text-white',
         ].join(' ')
       }
     >
-      {item.icon}
-      {item.label}
+      {({ isActive }) => (
+        <>
+          <span
+            aria-hidden="true"
+            className={isActive ? 'text-accent-300' : 'text-primary-300 group-hover:text-white'}
+          >
+            {item.icon}
+          </span>
+          <span className="truncate">{item.label}</span>
+        </>
+      )}
     </NavLink>
   );
 }
@@ -131,136 +141,154 @@ export function AdminLayout() {
   const { signOut } = useAuth();
   const user = useAuthUser();
   const navigate = useNavigate();
+  const location = useLocation();
   const [drawerOpen, setDrawerOpen] = useState(false);
+
+  const schoolQuery = useSchoolSettings();
+  const schoolName = schoolQuery.data?.name || 'Cambridge School';
+  const sessionId = schoolQuery.data?.currentSessionId;
+  const logoKey = schoolQuery.data?.logoKey;
+  const [logoUrl, setLogoUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    setDrawerOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!logoKey) {
+      setLogoUrl(null);
+      return;
+    }
+    let active = true;
+    getDownloadUrl(logoKey)
+      .then((url) => {
+        if (active) setLogoUrl(url);
+      })
+      .catch(() => {
+        if (active) setLogoUrl(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [logoKey]);
 
   async function handleSignOut() {
     await signOut();
     navigate('/login', { replace: true });
   }
 
-  const sidebar = (
-    <nav aria-label="Admin navigation" className="flex flex-col gap-1 p-2">
-      {adminNav.map((item) => (
-        <SidebarLink key={item.to} item={item} />
-      ))}
-    </nav>
+  const displayName = user.displayName || user.email || 'Administrator';
+  const roleLabel = user.role === 'superadmin' ? 'Super Admin' : 'Administrator';
+
+  const sidebarInner = (onNav?: () => void) => (
+    <div className="flex h-full flex-col bg-sidebar-gradient text-primary-100">
+      <div className="flex h-16 shrink-0 items-center gap-3 border-b border-white/10 px-5">
+        <BrandMark logoUrl={logoUrl} name={schoolName} />
+        <div className="min-w-0">
+          <p className="truncate text-body font-bold text-white">{schoolName}</p>
+          <p className="text-caption text-primary-300">Admin portal</p>
+        </div>
+      </div>
+
+      <nav
+        aria-label="Admin navigation"
+        className="scroll-thin flex-1 space-y-5 overflow-y-auto px-3 py-4"
+      >
+        {navGroups.map((group) => (
+          <div key={group.title}>
+            <p className="mb-1.5 px-3 text-caption font-semibold text-primary-300/80">
+              {group.title}
+            </p>
+            <div className="space-y-0.5">
+              {group.items.map((item) => (
+                <SidebarLink key={item.to} item={item} onNavigate={onNav} />
+              ))}
+            </div>
+          </div>
+        ))}
+      </nav>
+
+      <div className="border-t border-white/10 p-3">
+        <div className="mb-2 flex items-center gap-2.5 px-2 py-1">
+          <Avatar name={displayName} size={32} ringOnNavy />
+          <div className="min-w-0">
+            <p className="truncate text-small font-semibold text-white">{displayName}</p>
+            <p className="text-caption text-primary-300">{roleLabel}</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={handleSignOut}
+          className="flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-small font-medium text-primary-200 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
+        >
+          <LogOut size={16} aria-hidden="true" />
+          Sign out
+        </button>
+      </div>
+    </div>
   );
 
   return (
-    <div className="flex min-h-screen bg-surface-page">
+    <div className="min-h-screen bg-surface-page">
       {/* Desktop sidebar */}
-      <aside className="hidden w-60 shrink-0 border-r border-border bg-surface lg:flex lg:flex-col">
-        <div className="flex h-14 items-center border-b border-border px-4">
-          <span className="text-sm font-semibold text-ink">Cambridge Portal</span>
-        </div>
-        <div className="flex-1 overflow-y-auto py-2">{sidebar}</div>
-        <div className="border-t border-border p-3">
-          <button
-            type="button"
-            onClick={handleSignOut}
-            className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-ink-muted hover:bg-surface-page hover:text-ink"
-          >
-            <svg
-              className="h-4 w-4"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
-              />
-            </svg>
-            Sign out
-          </button>
-          <p className="mt-2 truncate px-3 text-xs text-ink-muted">
-            {user.displayName || user.email}
-          </p>
-        </div>
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col lg:flex print:hidden">
+        {sidebarInner()}
       </aside>
 
-      {/* Mobile drawer overlay */}
+      {/* Mobile drawer */}
       {drawerOpen && (
         <div
-          className="fixed inset-0 z-40 bg-black/40 lg:hidden"
+          className="fixed inset-0 z-40 bg-primary-950/50 backdrop-blur-[2px] animate-fade-in lg:hidden print:hidden"
           onClick={() => setDrawerOpen(false)}
           aria-hidden="true"
         />
       )}
-
-      {/* Mobile drawer */}
       <div
-        className={`fixed inset-y-0 left-0 z-50 w-60 transform bg-surface shadow-xl transition-transform duration-150 lg:hidden ${drawerOpen ? 'translate-x-0' : '-translate-x-full'}`}
+        className={`fixed inset-y-0 left-0 z-50 w-72 transform shadow-pop transition-transform duration-200 lg:hidden print:hidden ${
+          drawerOpen ? 'translate-x-0' : '-translate-x-full'
+        }`}
       >
-        <div className="flex h-14 items-center justify-between border-b border-border px-4">
-          <span className="text-sm font-semibold text-ink">Cambridge Portal</span>
-          <button
-            type="button"
-            onClick={() => setDrawerOpen(false)}
-            aria-label="Close menu"
-            className="rounded p-1 text-ink-muted hover:bg-surface-page"
-          >
-            <svg
-              className="h-4 w-4"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M6 18L18 6M6 6l12 12"
-              />
-            </svg>
-          </button>
-        </div>
-        <div className="overflow-y-auto py-2">{sidebar}</div>
-        <div className="border-t border-border p-3">
-          <button
-            type="button"
-            onClick={handleSignOut}
-            className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-ink-muted hover:bg-surface-page hover:text-ink"
-          >
-            Sign out
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => setDrawerOpen(false)}
+          aria-label="Close navigation menu"
+          className="absolute right-3 top-4 z-10 inline-flex h-8 w-8 items-center justify-center rounded-md text-primary-200 hover:bg-white/10 hover:text-white"
+        >
+          <X size={18} aria-hidden="true" />
+        </button>
+        {sidebarInner(() => setDrawerOpen(false))}
       </div>
 
       {/* Main area */}
-      <div className="flex flex-1 flex-col">
-        {/* Mobile top bar */}
-        <header className="flex h-14 items-center justify-between border-b border-border bg-surface px-4 lg:hidden">
-          <button
-            type="button"
-            onClick={() => setDrawerOpen(true)}
-            aria-label="Open menu"
-            className="rounded p-2 text-ink-muted hover:bg-surface-page"
-          >
-            <svg
-              className="h-5 w-5"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-              aria-hidden="true"
+      <div className="flex min-h-screen flex-col lg:pl-64 print:pl-0">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-border bg-white/85 px-4 backdrop-blur sm:px-6 lg:px-8 print:hidden">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(true)}
+              aria-label="Open menu"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-md text-ink-muted hover:bg-surface-sunken hover:text-ink lg:hidden"
             >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M4 6h16M4 12h16M4 18h16"
-              />
-            </svg>
-          </button>
-          <span className="text-sm font-semibold text-ink">Cambridge Portal</span>
-          <span className="w-9" />
+              <Menu size={20} aria-hidden="true" />
+            </button>
+            <div className="flex items-center gap-2 lg:hidden">
+              <BrandMark logoUrl={logoUrl} name={schoolName} />
+              <span className="text-body font-bold text-ink">{schoolName}</span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            {sessionId && (
+              <Badge variant="brand">
+                <CalendarRange size={13} aria-hidden="true" />
+                Session {sessionId}
+              </Badge>
+            )}
+            <UserMenu name={displayName} roleLabel={roleLabel} onSignOut={handleSignOut} />
+          </div>
         </header>
 
-        <main className="flex-1 overflow-auto p-4 lg:p-6">
+        <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
           <Outlet />
         </main>
       </div>

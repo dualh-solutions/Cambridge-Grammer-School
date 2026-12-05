@@ -1,56 +1,18 @@
+import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Award, CalendarCheck, Home, Megaphone, Wallet } from 'lucide-react';
+import { BrandMark } from '../../components/ui/Card';
+import { UserMenu } from '../../components/ui/UserMenu';
 import { useAuth, useAuthUser } from '../../features/auth/useAuth';
+import { getDownloadUrl } from '../../features/people/peopleApi';
+import { useSchoolSettings } from '../../features/setup/useSetupQueries';
 
-function NavIcon({ path }: { path: string }) {
-  return (
-    <svg
-      className="h-5 w-5 shrink-0"
-      fill="none"
-      stroke="currentColor"
-      viewBox="0 0 24 24"
-      aria-hidden="true"
-    >
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d={path} />
-    </svg>
-  );
-}
-
-const studentBottomNav = [
-  {
-    label: 'Home',
-    to: '/student',
-    icon: (
-      <NavIcon path="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-    ),
-  },
-  {
-    label: 'Attendance',
-    to: '/student/attendance',
-    icon: (
-      <NavIcon path="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
-    ),
-  },
-  {
-    label: 'Fees',
-    to: '/student/fees',
-    icon: (
-      <NavIcon path="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
-    ),
-  },
-  {
-    label: 'Results',
-    to: '/student/results',
-    icon: (
-      <NavIcon path="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10" />
-    ),
-  },
-  {
-    label: 'Notices',
-    to: '/student/notices',
-    icon: (
-      <NavIcon path="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-    ),
-  },
+const studentNav = [
+  { label: 'Home', to: '/student', icon: Home, end: true },
+  { label: 'Attendance', to: '/student/attendance', icon: CalendarCheck },
+  { label: 'Fees', to: '/student/fees', icon: Wallet },
+  { label: 'Results', to: '/student/results', icon: Award },
+  { label: 'Notices', to: '/student/notices', icon: Megaphone },
 ];
 
 export function StudentLayout() {
@@ -58,49 +20,129 @@ export function StudentLayout() {
   const user = useAuthUser();
   const navigate = useNavigate();
 
+  const schoolQuery = useSchoolSettings();
+  const schoolName = schoolQuery.data?.name || 'Cambridge School';
+  const logoKey = schoolQuery.data?.logoKey;
+  const [logoUrl, setLogoUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!logoKey) {
+      setLogoUrl(null);
+      return;
+    }
+    let active = true;
+    getDownloadUrl(logoKey)
+      .then((url) => {
+        if (active) setLogoUrl(url);
+      })
+      .catch(() => {
+        if (active) setLogoUrl(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [logoKey]);
+
   async function handleSignOut() {
     await signOut();
     navigate('/login', { replace: true });
   }
 
+  const displayName = user.displayName || 'Student';
+
   return (
     <div className="flex min-h-screen flex-col bg-surface-page">
-      {/* Mobile top bar */}
-      <header className="flex h-14 items-center justify-between border-b border-border bg-surface px-4">
-        <span className="text-sm font-semibold text-ink">
-          {user.displayName || 'Student Portal'}
-        </span>
-        <button
-          type="button"
-          onClick={handleSignOut}
-          className="rounded p-2 text-xs text-ink-muted hover:text-ink"
-        >
-          Sign out
-        </button>
+      {/* Header */}
+      <header className="sticky top-0 z-30 h-14 bg-brand-gradient text-white shadow-lift md:h-16 print:hidden">
+        <div className="mx-auto flex h-full max-w-4xl items-center justify-between gap-3 px-4 md:px-6">
+          <div className="flex items-center gap-3">
+            <BrandMark logoUrl={logoUrl} name={schoolName} />
+            <div className="min-w-0">
+              <p className="truncate text-body font-bold text-white">{schoolName}</p>
+              <p className="hidden text-caption text-primary-200 md:block">Student portal</p>
+            </div>
+          </div>
+
+          <nav
+            className="hidden items-center gap-1 md:flex"
+            aria-label="Student desktop navigation"
+          >
+            {studentNav.map((item) => {
+              const Icon = item.icon;
+              return (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={item.end}
+                  className={({ isActive }) =>
+                    [
+                      'relative flex items-center gap-1.5 rounded-md px-3 py-2 text-small font-semibold transition-colors',
+                      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-400',
+                      isActive
+                        ? 'bg-white/15 text-white after:absolute after:inset-x-3 after:-bottom-[9px] after:h-0.5 after:rounded-full after:bg-accent-400'
+                        : 'text-primary-100 hover:bg-white/10 hover:text-white',
+                    ].join(' ')
+                  }
+                >
+                  <Icon size={16} strokeWidth={1.75} aria-hidden="true" />
+                  {item.label}
+                </NavLink>
+              );
+            })}
+          </nav>
+
+          <UserMenu
+            name={displayName}
+            roleLabel="Student / Parent"
+            onSignOut={handleSignOut}
+            onNavy
+          />
+        </div>
       </header>
 
-      <main className="flex-1 overflow-auto p-4 pb-20">
+      <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-5 pb-28 md:px-6 md:py-8 md:pb-10">
         <Outlet />
       </main>
 
-      {/* Bottom tab bar */}
+      {/* Mobile bottom tab bar */}
       <nav
         aria-label="Student navigation"
-        className="fixed inset-x-0 bottom-0 z-30 flex h-16 items-center justify-around border-t border-border bg-surface"
+        className="fixed inset-x-0 bottom-0 z-40 flex border-t border-border bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden print:hidden"
       >
-        {studentBottomNav.map((item) => (
-          <NavLink
-            key={item.to}
-            to={item.to}
-            end={item.to === '/student'}
-            className={({ isActive }) =>
-              `flex flex-col items-center gap-0.5 px-3 py-1 text-xs ${isActive ? 'text-primary' : 'text-ink-muted'}`
-            }
-          >
-            {item.icon}
-            {item.label}
-          </NavLink>
-        ))}
+        {studentNav.map((item) => {
+          const Icon = item.icon;
+          return (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.end}
+              className={({ isActive }) =>
+                `relative flex min-h-[56px] flex-1 flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-semibold ${
+                  isActive ? 'text-primary' : 'text-ink-muted'
+                }`
+              }
+            >
+              {({ isActive }) => (
+                <>
+                  {isActive && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute top-0 h-0.5 w-7 rounded-b-full bg-accent-500"
+                    />
+                  )}
+                  <span
+                    className={`rounded-full px-3 py-1 ${
+                      isActive ? 'bg-primary-50 text-primary' : ''
+                    }`}
+                  >
+                    <Icon size={19} strokeWidth={1.75} aria-hidden="true" />
+                  </span>
+                  <span>{item.label}</span>
+                </>
+              )}
+            </NavLink>
+          );
+        })}
       </nav>
     </div>
   );

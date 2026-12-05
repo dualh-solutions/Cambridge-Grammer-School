@@ -1,123 +1,127 @@
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import {
+  CalendarCheck,
+  Home,
+  KeyRound,
+  LogOut,
+  Megaphone,
+  Menu,
+  NotebookPen,
+  X,
+} from 'lucide-react';
+import { Avatar, BrandMark } from '../../components/ui/Card';
+import { UserMenu } from '../../components/ui/UserMenu';
 import { useAuth, useAuthUser } from '../../features/auth/useAuth';
+import { getDownloadUrl } from '../../features/people/peopleApi';
+import { useSchoolSettings } from '../../features/setup/useSetupQueries';
 
-function NavIcon({ path }: { path: string }) {
-  return (
-    <svg
-      className="h-5 w-5 shrink-0"
-      fill="none"
-      stroke="currentColor"
-      viewBox="0 0 24 24"
-      aria-hidden="true"
-    >
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d={path} />
-    </svg>
-  );
-}
-
-const teacherBottomNav = [
-  {
-    label: 'Dashboard',
-    to: '/teacher',
-    icon: (
-      <NavIcon path="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-    ),
-  },
-  {
-    label: 'Attendance',
-    to: '/teacher/attendance',
-    icon: (
-      <NavIcon path="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
-    ),
-  },
-  {
-    label: 'Marks',
-    to: '/teacher/marks',
-    icon: (
-      <NavIcon path="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10" />
-    ),
-  },
-  {
-    label: 'Notices',
-    to: '/teacher/notices',
-    icon: (
-      <NavIcon path="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-    ),
-  },
+const teacherNav = [
+  { label: 'Dashboard', to: '/teacher', icon: Home, end: true },
+  { label: 'Attendance', to: '/teacher/attendance', icon: CalendarCheck },
+  { label: 'Marks', to: '/teacher/marks', icon: NotebookPen },
+  { label: 'Notices', to: '/teacher/notices', icon: Megaphone },
 ];
 
 export function TeacherLayout() {
   const { signOut } = useAuth();
   const user = useAuthUser();
   const navigate = useNavigate();
+  const location = useLocation();
   const [drawerOpen, setDrawerOpen] = useState(false);
+
+  const schoolQuery = useSchoolSettings();
+  const schoolName = schoolQuery.data?.name || 'Cambridge School';
+  const logoKey = schoolQuery.data?.logoKey;
+  const [logoUrl, setLogoUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    setDrawerOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!logoKey) {
+      setLogoUrl(null);
+      return;
+    }
+    let active = true;
+    getDownloadUrl(logoKey)
+      .then((url) => {
+        if (active) setLogoUrl(url);
+      })
+      .catch(() => {
+        if (active) setLogoUrl(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [logoKey]);
 
   async function handleSignOut() {
     await signOut();
     navigate('/login', { replace: true });
   }
 
+  const displayName = user.displayName || 'Teacher';
+
   return (
     <div className="flex min-h-screen flex-col bg-surface-page">
-      {/* Top bar (mobile & desktop) */}
-      <header className="flex h-14 items-center justify-between border-b border-border bg-surface px-4">
-        <div className="flex items-center gap-3">
+      {/* Top bar */}
+      <header className="sticky top-0 z-30 h-14 bg-primary-900 text-white shadow-lift md:h-16 print:hidden">
+        <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-4 px-4 md:px-6">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(true)}
+              aria-label="Open menu"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-md text-primary-100 hover:bg-white/10 md:hidden"
+            >
+              <Menu size={20} aria-hidden="true" />
+            </button>
+            <BrandMark logoUrl={logoUrl} name={schoolName} />
+            <div className="min-w-0">
+              <p className="truncate text-body font-bold text-white">{schoolName}</p>
+              <p className="hidden text-caption text-primary-300 md:block">Teacher portal</p>
+            </div>
+          </div>
+
+          {/* Desktop nav pills */}
+          <nav className="hidden items-center gap-1 md:flex" aria-label="Teacher navigation">
+            {teacherNav.map((item) => {
+              const Icon = item.icon;
+              return (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={item.end}
+                  className={({ isActive }) =>
+                    [
+                      'relative flex items-center gap-2 rounded-md px-3.5 py-2 text-body font-semibold transition-colors',
+                      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-400',
+                      isActive
+                        ? 'bg-white/15 text-white after:absolute after:inset-x-3 after:-bottom-[9px] after:h-0.5 after:rounded-full after:bg-accent-400'
+                        : 'text-primary-100 hover:bg-white/10 hover:text-white',
+                    ].join(' ')
+                  }
+                >
+                  <Icon size={17} strokeWidth={1.75} aria-hidden="true" />
+                  {item.label}
+                </NavLink>
+              );
+            })}
+          </nav>
+
+          {/* Right user menu / mobile avatar */}
+          <div className="hidden md:block">
+            <UserMenu name={displayName} roleLabel="Teacher" onSignOut={handleSignOut} onNavy />
+          </div>
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}
-            aria-label="Open menu"
-            className="rounded p-2 text-ink-muted hover:bg-surface-page lg:hidden"
+            aria-label="Account menu"
+            className="md:hidden"
           >
-            <svg
-              className="h-5 w-5"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M4 6h16M4 12h16M4 18h16"
-              />
-            </svg>
-          </button>
-          <span className="text-sm font-semibold text-ink">Teacher Portal</span>
-        </div>
-
-        {/* Desktop links */}
-        <nav className="hidden items-center gap-1 lg:flex" aria-label="Desktop teacher navigation">
-          {teacherBottomNav.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.to === '/teacher'}
-              className={({ isActive }) =>
-                `flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-                  isActive
-                    ? 'bg-primary-soft text-primary'
-                    : 'text-ink-muted hover:bg-surface-page hover:text-ink'
-                }`
-              }
-            >
-              {item.icon}
-              {item.label}
-            </NavLink>
-          ))}
-        </nav>
-
-        <div className="flex items-center gap-3">
-          <span className="hidden text-xs text-ink-muted sm:inline">
-            {user.displayName || 'Teacher'}
-          </span>
-          <button
-            type="button"
-            onClick={handleSignOut}
-            className="rounded border border-border px-2.5 py-1 text-xs font-medium text-ink-muted hover:bg-surface-page hover:text-ink"
-          >
-            Sign out
+            <Avatar name={displayName} size={32} ringOnNavy />
           </button>
         </div>
       </header>
@@ -125,82 +129,118 @@ export function TeacherLayout() {
       {/* Mobile drawer */}
       {drawerOpen && (
         <div
-          className="fixed inset-0 z-40 bg-black/40 lg:hidden"
+          className="fixed inset-0 z-40 bg-primary-950/50 backdrop-blur-[2px] animate-fade-in md:hidden print:hidden"
           onClick={() => setDrawerOpen(false)}
           aria-hidden="true"
         />
       )}
       <div
-        className={`fixed inset-y-0 left-0 z-50 w-60 bg-surface shadow-xl transition-transform duration-150 lg:hidden ${drawerOpen ? 'translate-x-0' : '-translate-x-full'}`}
+        className={`fixed inset-y-0 left-0 z-50 flex w-72 flex-col bg-sidebar-gradient text-primary-100 shadow-pop transition-transform duration-200 md:hidden print:hidden ${
+          drawerOpen ? 'translate-x-0' : '-translate-x-full'
+        }`}
       >
-        <div className="flex h-14 items-center justify-between border-b border-border px-4">
-          <span className="text-sm font-semibold text-ink">{user.displayName || 'Teacher'}</span>
+        <div className="flex h-14 items-center justify-between border-b border-white/10 px-4">
+          <div className="flex items-center gap-2.5">
+            <Avatar name={displayName} size={32} ringOnNavy />
+            <span className="truncate text-small font-semibold text-white">{displayName}</span>
+          </div>
           <button
             type="button"
             onClick={() => setDrawerOpen(false)}
             aria-label="Close menu"
-            className="rounded p-1 text-ink-muted hover:bg-surface-page"
+            className="rounded-md p-1.5 text-primary-200 hover:bg-white/10 hover:text-white"
           >
-            <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M6 18L18 6M6 6l12 12"
-              />
-            </svg>
+            <X size={18} aria-hidden="true" />
           </button>
         </div>
-        <nav className="flex flex-col gap-1 p-2">
-          {teacherBottomNav.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.to === '/teacher'}
-              onClick={() => setDrawerOpen(false)}
-              className={({ isActive }) =>
-                `flex items-center gap-2.5 rounded-md px-3 py-2 text-sm ${isActive ? 'bg-primary-soft font-medium text-primary' : 'text-ink-muted hover:bg-surface-page hover:text-ink'}`
-              }
-            >
-              {item.icon}
-              {item.label}
-            </NavLink>
-          ))}
+        <nav className="flex-1 space-y-1 p-3">
+          {teacherNav.map((item) => {
+            const Icon = item.icon;
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                onClick={() => setDrawerOpen(false)}
+                className={({ isActive }) =>
+                  `flex items-center gap-3 rounded-md px-3 py-2.5 text-body font-medium ${
+                    isActive ? 'bg-white/10 text-white' : 'text-primary-100 hover:bg-white/10'
+                  }`
+                }
+              >
+                <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
+                {item.label}
+              </NavLink>
+            );
+          })}
         </nav>
-        <div className="border-t border-border p-3">
+        <div className="space-y-1 border-t border-white/10 p-3">
+          <button
+            type="button"
+            onClick={() => {
+              setDrawerOpen(false);
+              navigate('/change-password');
+            }}
+            className="flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-small text-primary-100 hover:bg-white/10"
+          >
+            <KeyRound size={16} aria-hidden="true" />
+            Change password
+          </button>
           <button
             type="button"
             onClick={handleSignOut}
-            className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-ink-muted hover:bg-surface-page"
+            className="flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-small text-primary-200 hover:bg-white/10"
           >
+            <LogOut size={16} aria-hidden="true" />
             Sign out
           </button>
         </div>
       </div>
 
       {/* Main content */}
-      <main className="flex-1 overflow-auto p-4 pb-20 lg:p-6 lg:pb-6">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5 pb-28 md:px-6 md:py-8 md:pb-10">
         <Outlet />
       </main>
 
       {/* Mobile bottom tab bar */}
       <nav
-        aria-label="Teacher navigation"
-        className="fixed inset-x-0 bottom-0 z-30 flex h-16 items-center justify-around border-t border-border bg-surface lg:hidden"
+        aria-label="Teacher mobile navigation"
+        className="fixed inset-x-0 bottom-0 z-40 flex border-t border-border bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden print:hidden"
       >
-        {teacherBottomNav.map((item) => (
-          <NavLink
-            key={item.to}
-            to={item.to}
-            end={item.to === '/teacher'}
-            className={({ isActive }) =>
-              `flex flex-col items-center gap-0.5 px-3 py-1 text-xs ${isActive ? 'text-primary' : 'text-ink-muted'}`
-            }
-          >
-            {item.icon}
-            {item.label}
-          </NavLink>
-        ))}
+        {teacherNav.map((item) => {
+          const Icon = item.icon;
+          return (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.end}
+              className={({ isActive }) =>
+                `relative flex min-h-[56px] flex-1 flex-col items-center justify-center gap-1 py-2 text-caption font-semibold ${
+                  isActive ? 'text-primary' : 'text-ink-muted'
+                }`
+              }
+            >
+              {({ isActive }) => (
+                <>
+                  {isActive && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute top-0 h-0.5 w-8 rounded-b-full bg-accent-500"
+                    />
+                  )}
+                  <span
+                    className={`rounded-full px-4 py-1 ${
+                      isActive ? 'bg-primary-50 text-primary' : ''
+                    }`}
+                  >
+                    <Icon size={20} strokeWidth={1.75} aria-hidden="true" />
+                  </span>
+                  <span>{item.label}</span>
+                </>
+              )}
+            </NavLink>
+          );
+        })}
       </nav>
     </div>
   );
