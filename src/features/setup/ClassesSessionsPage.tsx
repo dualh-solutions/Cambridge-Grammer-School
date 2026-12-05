@@ -256,9 +256,23 @@ export function ClassesSessionsPage() {
           ) : (
             <>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-sm text-ink-muted">
-                  Showing sections for <strong className="text-ink">{currentSession.name}</strong>
-                </p>
+                <div className="flex items-center gap-2">
+                  <label htmlFor="sections-session" className="text-sm text-ink-muted">
+                    Sections for session:
+                  </label>
+                  <select
+                    id="sections-session"
+                    value={selectedSessionId}
+                    onChange={(e) => setSelectedSessionId(e.target.value)}
+                    className="rounded-md border border-border bg-surface px-3 py-1.5 text-sm font-medium text-ink"
+                  >
+                    {sessions.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name} {s.isCurrent ? '(Current)' : ''}
+                      </option>
+                    ))}
+                  </select>
+                </div>
                 <Button size="sm" onClick={() => setSectionModal({ open: true })}>
                   + Add Section
                 </Button>
