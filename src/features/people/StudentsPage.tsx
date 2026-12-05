@@ -3,11 +3,15 @@ import { Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { createStudentSchema, type CreateStudentInput } from '@shared/schemas/people';
+import { ArrowRight, Plus, Printer, Search, Upload } from 'lucide-react';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
+import { Avatar, Card, CardBody, PageHeader } from '../../components/ui/Card';
+import { TableWrapper, TBody, TD, TH, THead, TR } from '../../components/ui/DataTable';
+import { Select } from '../../components/ui/FormControls';
 import { Input } from '../../components/ui/Input';
 import { Modal } from '../../components/ui/Modal';
-import { SkeletonRows } from '../../components/ui/Skeleton';
+import { TableSkeleton } from '../../components/ui/Skeleton';
 import { EmptyState, ErrorState } from '../../components/ui/States';
 import { useClasses, useSections, useSessions } from '../setup/useSetupQueries';
 import { StudentImportWizard } from './StudentImportWizard';
@@ -51,98 +55,80 @@ export function StudentsPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-xl font-semibold text-ink">Students</h1>
-          <p className="mt-1 text-sm text-ink-muted">
-            Manage student records, enrollments, credentials, and uploaded documents.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Button variant="secondary" onClick={() => setImportWizardOpen(true)}>
-            Import CSV
-          </Button>
-          <Button onClick={() => setCreateModalOpen(true)}>+ Add Student</Button>
-        </div>
-      </div>
+      <PageHeader
+        title="Students"
+        description="Manage student records, enrollments, credentials, and uploaded documents."
+        actions={
+          <>
+            <Button variant="secondary" onClick={() => setImportWizardOpen(true)}>
+              <Upload className="h-4 w-4" />
+              Import students
+            </Button>
+            <Button onClick={() => setCreateModalOpen(true)}>
+              <Plus className="h-4 w-4" />
+              Add student
+            </Button>
+          </>
+        }
+      />
 
       {/* Filter Bar */}
-      <div className="grid gap-3 rounded-lg border border-border bg-surface p-4 sm:grid-cols-4">
-        <div>
-          <label htmlFor="search-student" className="mb-1 block text-xs font-medium text-ink-muted">
-            Search
-          </label>
-          <input
+      <Card>
+        <CardBody className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Input
             id="search-student"
-            type="text"
+            label="Search"
             placeholder="Name, admission no, phone..."
+            leadingIcon={<Search className="h-4 w-4" />}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="block w-full rounded-md border border-border px-3 py-1.5 text-sm text-ink focus:outline focus:outline-2 focus:outline-primary"
           />
-        </div>
 
-        <div>
-          <label htmlFor="filter-class" className="mb-1 block text-xs font-medium text-ink-muted">
-            Class
-          </label>
-          <select
+          <Select
             id="filter-class"
+            label="Class"
             value={classFilter}
             onChange={(e) => setClassFilter(e.target.value)}
-            className="block w-full rounded-md border border-border bg-surface px-3 py-1.5 text-sm text-ink"
           >
-            <option value="all">All Classes</option>
+            <option value="all">All classes</option>
             {classes.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
               </option>
             ))}
-          </select>
-        </div>
+          </Select>
 
-        <div>
-          <label htmlFor="filter-section" className="mb-1 block text-xs font-medium text-ink-muted">
-            Section
-          </label>
-          <select
+          <Select
             id="filter-section"
+            label="Section"
             value={sectionFilter}
             onChange={(e) => setSectionFilter(e.target.value)}
-            className="block w-full rounded-md border border-border bg-surface px-3 py-1.5 text-sm text-ink"
           >
-            <option value="all">All Sections</option>
+            <option value="all">All sections</option>
             {sections.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.displayName}
               </option>
             ))}
-          </select>
-        </div>
+          </Select>
 
-        <div>
-          <label htmlFor="filter-status" className="mb-1 block text-xs font-medium text-ink-muted">
-            Status
-          </label>
-          <select
+          <Select
             id="filter-status"
+            label="Status"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="block w-full rounded-md border border-border bg-surface px-3 py-1.5 text-sm text-ink"
           >
-            <option value="all">All Statuses</option>
+            <option value="all">All statuses</option>
             <option value="active">Active</option>
             <option value="withdrawn">Withdrawn</option>
             <option value="graduated">Graduated</option>
-          </select>
-        </div>
-      </div>
+          </Select>
+        </CardBody>
+      </Card>
 
-      {/* Table */}
+      {/* Table / Mobile Cards */}
       {studentsQuery.isLoading ? (
-        <SkeletonRows rows={8} />
+        <TableSkeleton rows={8} />
       ) : studentsQuery.isError ? (
         <ErrorState
           message="Could not load student records."
@@ -171,79 +157,147 @@ export function StudentsPage() {
                     setSectionFilter('all');
                   },
                 }
-              : { label: '+ Add Student', onClick: () => setCreateModalOpen(true) }
+              : { label: 'Add student', onClick: () => setCreateModalOpen(true) }
           }
         />
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-border bg-surface">
-          <table className="min-w-full divide-y divide-border text-sm">
-            <thead className="bg-surface-page text-left text-xs font-medium uppercase text-ink-muted">
-              <tr>
-                <th className="px-4 py-3">Admission No.</th>
-                <th className="px-4 py-3">Student Name</th>
-                <th className="px-4 py-3">Class & Section</th>
-                <th className="px-4 py-3">Guardian</th>
-                <th className="px-4 py-3">Family ID</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {students.map((s) => (
-                <tr key={s.id} className="hover:bg-surface-page/50">
-                  <td className="px-4 py-3 font-mono text-xs font-medium text-ink">
-                    <Link to={`/admin/students/${s.id}`} className="text-primary hover:underline">
-                      {s.admissionNo}
-                    </Link>
-                  </td>
-                  <td className="px-4 py-3">
-                    <p className="font-medium text-ink">{s.fullName}</p>
-                    <p className="text-xs text-ink-muted">{s.loginEmail}</p>
-                  </td>
-                  <td className="px-4 py-3">
-                    {s.currentSectionId ? (
-                      <span className="font-medium text-ink">
-                        {sectionMap.get(s.currentSectionId) ||
-                          classMap.get(s.currentClassId || '') ||
-                          'Enrolled'}
-                      </span>
-                    ) : (
-                      <span className="text-xs text-ink-muted">Not enrolled</span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3">
-                    <p className="text-ink">{s.guardianName}</p>
-                    <p className="text-xs text-ink-muted">{s.guardianPhone}</p>
-                  </td>
-                  <td className="px-4 py-3 font-mono text-xs text-ink-muted">
-                    {s.familyId || '—'}
-                  </td>
-                  <td className="px-4 py-3">
-                    <Badge
-                      variant={
-                        s.status === 'active'
-                          ? 'success'
-                          : s.status === 'withdrawn'
-                            ? 'danger'
-                            : 'neutral'
-                      }
-                    >
-                      {s.status}
-                    </Badge>
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    <Link
-                      to={`/admin/students/${s.id}`}
-                      className="inline-flex items-center rounded-md border border-border bg-white px-2.5 py-1.5 text-xs font-medium text-ink hover:bg-surface-page"
-                    >
-                      View Details →
-                    </Link>
-                  </td>
+        <>
+          {/* Desktop table */}
+          <div className="hidden md:block">
+            <TableWrapper>
+              <THead>
+                <tr>
+                  <TH>Admission no.</TH>
+                  <TH>Student</TH>
+                  <TH>Class & section</TH>
+                  <TH>Guardian</TH>
+                  <TH>Family ID</TH>
+                  <TH>Status</TH>
+                  <TH align="right">Actions</TH>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </THead>
+              <TBody>
+                {students.map((s) => {
+                  const classSectionLabel = s.currentSectionId
+                    ? sectionMap.get(s.currentSectionId) ||
+                      classMap.get(s.currentClassId || '') ||
+                      'Enrolled'
+                    : null;
+                  return (
+                    <TR key={s.id}>
+                      <TD className="font-mono text-xs font-medium text-ink">
+                        <Link
+                          to={`/admin/students/${s.id}`}
+                          className="text-primary hover:underline"
+                        >
+                          {s.admissionNo}
+                        </Link>
+                      </TD>
+                      <TD>
+                        <div className="flex items-center gap-2.5">
+                          <Avatar name={s.fullName} size={32} />
+                          <div>
+                            <p className="font-medium text-ink">{s.fullName}</p>
+                            <p className="text-xs text-ink-muted">{s.loginEmail}</p>
+                          </div>
+                        </div>
+                      </TD>
+                      <TD>
+                        {classSectionLabel ? (
+                          <Badge variant="info">{classSectionLabel}</Badge>
+                        ) : (
+                          <span className="text-xs text-ink-muted">Not enrolled</span>
+                        )}
+                      </TD>
+                      <TD>
+                        <p className="text-ink">{s.guardianName}</p>
+                        <p className="text-xs tabular-nums text-ink-muted">{s.guardianPhone}</p>
+                      </TD>
+                      <TD className="font-mono text-xs text-ink-muted">{s.familyId || '—'}</TD>
+                      <TD>
+                        <Badge
+                          variant={
+                            s.status === 'active'
+                              ? 'success'
+                              : s.status === 'withdrawn'
+                                ? 'danger'
+                                : 'neutral'
+                          }
+                          dot
+                        >
+                          {s.status}
+                        </Badge>
+                      </TD>
+                      <TD align="right">
+                        <Link
+                          to={`/admin/students/${s.id}`}
+                          className="inline-flex items-center gap-1 rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-surface-page"
+                        >
+                          View details
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </Link>
+                      </TD>
+                    </TR>
+                  );
+                })}
+              </TBody>
+            </TableWrapper>
+          </div>
+
+          {/* Mobile stacked cards */}
+          <div className="space-y-3 md:hidden">
+            {students.map((s) => {
+              const classSectionLabel = s.currentSectionId
+                ? sectionMap.get(s.currentSectionId) ||
+                  classMap.get(s.currentClassId || '') ||
+                  'Enrolled'
+                : null;
+              return (
+                <Card key={s.id}>
+                  <CardBody className="space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <Avatar name={s.fullName} size={32} />
+                        <div>
+                          <Link
+                            to={`/admin/students/${s.id}`}
+                            className="font-medium text-ink hover:text-primary"
+                          >
+                            {s.fullName}
+                          </Link>
+                          <p className="font-mono text-xs text-ink-muted">{s.admissionNo}</p>
+                        </div>
+                      </div>
+                      <Badge
+                        variant={
+                          s.status === 'active'
+                            ? 'success'
+                            : s.status === 'withdrawn'
+                              ? 'danger'
+                              : 'neutral'
+                        }
+                        dot
+                      >
+                        {s.status}
+                      </Badge>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
+                      <span>
+                        {classSectionLabel ?? 'Not enrolled'} · {s.guardianName}
+                      </span>
+                      <Link
+                        to={`/admin/students/${s.id}`}
+                        className="inline-flex items-center gap-1 font-medium text-primary"
+                      >
+                        View details <ArrowRight className="h-3 w-3" />
+                      </Link>
+                    </div>
+                  </CardBody>
+                </Card>
+              );
+            })}
+          </div>
+        </>
       )}
 
       {/* Add Student Modal */}
@@ -274,7 +328,8 @@ export function StudentsPage() {
           footer={
             <div className="flex gap-2">
               <Button variant="secondary" onClick={() => window.print()}>
-                Print Credential Slip
+                <Printer className="h-4 w-4" />
+                Print credential slip
               </Button>
               <Button onClick={() => setCredentialsModal(null)}>Done</Button>
             </div>

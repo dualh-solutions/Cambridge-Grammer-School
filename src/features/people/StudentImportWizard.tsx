@@ -1,6 +1,11 @@
 import { useMemo, useState } from 'react';
 import type { ImportResultRow } from '@shared/types';
+import { AlertTriangle, Check, CheckCircle2, Download, Printer, Upload } from 'lucide-react';
+import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
+import { ProgressBar, StatCard } from '../../components/ui/Card';
+import { TableWrapper, TBody, TD, TH, THead, TR } from '../../components/ui/DataTable';
+import { Select } from '../../components/ui/FormControls';
 import { Modal } from '../../components/ui/Modal';
 import { useImportStudentsBatch } from './usePeopleQueries';
 
@@ -230,40 +235,81 @@ export function StudentImportWizard({
 
   const validCount = useMemo(() => parsedRows.filter((r) => !r.error).length, [parsedRows]);
   const errorCount = useMemo(() => parsedRows.filter((r) => r.error).length, [parsedRows]);
+  const wizardStage = step === 1 ? 1 : step === 2 || step === 3 ? 2 : 3;
+  const succeededCount = importResults.filter((r) => r.ok).length;
+  const failedCount = importResults.length - succeededCount;
 
   return (
     <Modal
       open={open}
+      size="xl"
       title={
         step === 1
-          ? 'Import Students · 1. Upload CSV'
+          ? 'Import students · Upload CSV'
           : step === 2
-            ? 'Import Students · 2. Map Columns'
+            ? 'Import students · Map columns'
             : step === 3
-              ? 'Import Students · 3. Preview & Validate'
+              ? 'Import students · Preview & validate'
               : step === 4
-                ? 'Import Students · 4. Importing in Batches'
-                : 'Import Students · 5. Credentials Sheet'
+                ? 'Import students · Importing in batches'
+                : 'Import students · Credentials sheet'
       }
       onClose={isImporting ? () => {} : onClose}
     >
-      <div className="space-y-4 max-h-[75vh] overflow-y-auto px-1">
+      <div className="space-y-5 max-h-[75vh] overflow-y-auto px-1">
+        {/* Horizontal numbered 3-step stepper */}
+        <ol className="grid grid-cols-3 gap-2 rounded-xl border border-border bg-surface-page p-3">
+          {[
+            { num: 1, label: 'Upload CSV' },
+            { num: 2, label: 'Map & review' },
+            { num: 3, label: 'Import & credentials' },
+          ].map((item) => {
+            const done = wizardStage > item.num || (item.num === 3 && step === 5);
+            const current = wizardStage === item.num && !(item.num === 3 && step === 5);
+            return (
+              <li key={item.num} className="flex items-center gap-2.5">
+                <span
+                  className={[
+                    'flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold tabular-nums transition-colors',
+                    done
+                      ? 'bg-status-success text-white'
+                      : current
+                        ? 'bg-primary text-white ring-2 ring-accent-500 ring-offset-2 ring-offset-surface-page'
+                        : 'border border-border bg-surface text-ink-muted',
+                  ].join(' ')}
+                >
+                  {done ? <Check className="h-3.5 w-3.5" /> : item.num}
+                </span>
+                <span
+                  className={`text-xs font-medium ${
+                    current || done ? 'text-ink' : 'text-ink-muted'
+                  }`}
+                >
+                  {item.label}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+
         {/* Step 1: Upload */}
         {step === 1 && (
-          <div className="space-y-4 py-2">
-            <p className="text-sm text-ink">
+          <div className="space-y-4 py-1">
+            <p className="text-sm text-ink-muted">
               Upload a comma-separated CSV file containing student records. You can download our
               standard template to see the expected columns.
             </p>
-            <div className="flex gap-3">
+            <div>
               <Button variant="secondary" size="sm" onClick={downloadSampleTemplate}>
-                Download Sample CSV Template
+                <Download className="h-4 w-4" />
+                Download sample CSV template
               </Button>
             </div>
-            <div className="rounded-lg border-2 border-dashed border-border p-8 text-center bg-surface-page">
+            <div className="rounded-xl border-2 border-dashed border-border bg-surface-page p-8 text-center">
+              <Upload className="mx-auto mb-3 h-7 w-7 text-ink-muted" />
               <label className="cursor-pointer">
-                <span className="inline-flex items-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:opacity-90">
-                  Select CSV File
+                <span className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-white shadow-xs transition-colors hover:bg-primary-700">
+                  Select CSV file
                 </span>
                 <input
                   type="file"
@@ -280,10 +326,10 @@ export function StudentImportWizard({
         {/* Step 2: Map Columns */}
         {step === 2 && (
           <div className="space-y-4">
-            <p className="text-sm text-ink">
+            <p className="text-sm text-ink-muted">
               Match the CSV columns to Cambridge School portal fields.
             </p>
-            <div className="grid grid-cols-2 gap-3 text-sm">
+            <div className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
               {[
                 { field: 'admissionNo', label: 'Admission Number *' },
                 { field: 'fullName', label: 'Full Name *' },
@@ -297,31 +343,25 @@ export function StudentImportWizard({
                 { field: 'sectionName', label: 'Section (e.g. A)' },
                 { field: 'rollNo', label: 'Roll Number' },
               ].map(({ field, label }) => (
-                <div key={field}>
-                  <label
-                    htmlFor={`map-field-${field}`}
-                    className="mb-1 block text-xs font-medium text-ink-muted"
-                  >
-                    {label}
-                  </label>
-                  <select
-                    id={`map-field-${field}`}
-                    value={columnMap[field] || ''}
-                    onChange={(e) => setColumnMap((prev) => ({ ...prev, [field]: e.target.value }))}
-                    className="block w-full rounded-md border border-border bg-surface px-3 py-1.5 text-xs text-ink"
-                  >
-                    <option value="">(Select column)</option>
-                    {rawHeaders.map((h) => (
-                      <option key={h} value={h}>
-                        {h}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                <Select
+                  key={field}
+                  id={`map-field-${field}`}
+                  label={label}
+                  compact
+                  value={columnMap[field] || ''}
+                  onChange={(e) => setColumnMap((prev) => ({ ...prev, [field]: e.target.value }))}
+                >
+                  <option value="">(Select column)</option>
+                  {rawHeaders.map((h) => (
+                    <option key={h} value={h}>
+                      {h}
+                    </option>
+                  ))}
+                </Select>
               ))}
             </div>
 
-            <div className="flex justify-end gap-2 pt-2 border-t border-border">
+            <div className="flex justify-end gap-2 border-t border-border pt-3">
               <Button variant="secondary" onClick={() => setStep(1)}>
                 Back
               </Button>
@@ -329,7 +369,7 @@ export function StudentImportWizard({
                 disabled={!columnMap.admissionNo || !columnMap.fullName}
                 onClick={applyMappingAndPreview}
               >
-                Next: Preview Rows →
+                Next: Preview rows
               </Button>
             </div>
           </div>
@@ -338,54 +378,54 @@ export function StudentImportWizard({
         {/* Step 3: Validate & Preview */}
         {step === 3 && (
           <div className="space-y-4">
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-status-success font-medium">
-                ✓ {validCount} valid rows ready
-              </span>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="flex items-center gap-2 rounded-lg border border-status-success/30 bg-status-success-soft px-3 py-2 text-xs font-medium text-status-success">
+                <CheckCircle2 className="h-4 w-4 shrink-0" />
+                <span>{validCount} valid row(s) ready to import</span>
+              </div>
               {errorCount > 0 && (
-                <span className="text-status-danger font-medium">
-                  ⚠ {errorCount} rows have validation errors
-                </span>
+                <div className="flex items-center gap-2 rounded-lg border border-status-danger/30 bg-status-danger-soft px-3 py-2 text-xs font-medium text-status-danger">
+                  <AlertTriangle className="h-4 w-4 shrink-0" />
+                  <span>{errorCount} row(s) have validation errors and will be skipped</span>
+                </div>
               )}
             </div>
 
-            <div className="max-h-60 overflow-y-auto rounded-lg border border-border bg-surface">
-              <table className="min-w-full divide-y divide-border text-xs">
-                <thead className="bg-surface-page uppercase text-ink-muted font-medium">
-                  <tr>
-                    <th className="px-3 py-2 text-left">No.</th>
-                    <th className="px-3 py-2 text-left">Admission</th>
-                    <th className="px-3 py-2 text-left">Name</th>
-                    <th className="px-3 py-2 text-left">Guardian</th>
-                    <th className="px-3 py-2 text-left">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {parsedRows.map((r, i) => (
-                    <tr key={i} className={r.error ? 'bg-red-50/50' : ''}>
-                      <td className="px-3 py-2 text-ink-muted">{i + 1}</td>
-                      <td className="px-3 py-2 font-mono">{r.admissionNo || '—'}</td>
-                      <td className="px-3 py-2 font-medium">{r.fullName || '—'}</td>
-                      <td className="px-3 py-2">{r.guardianName || '—'}</td>
-                      <td className="px-3 py-2">
-                        {r.error ? (
-                          <span className="text-status-danger">{r.error}</span>
-                        ) : (
-                          <span className="text-status-success">Ready</span>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <TableWrapper maxHeight>
+              <THead>
+                <tr>
+                  <TH>No.</TH>
+                  <TH>Admission</TH>
+                  <TH>Name</TH>
+                  <TH>Guardian</TH>
+                  <TH>Status</TH>
+                </tr>
+              </THead>
+              <TBody>
+                {parsedRows.map((r, i) => (
+                  <TR key={i} tone={r.error ? 'warning' : 'default'}>
+                    <TD className="tabular-nums text-ink-muted">{i + 1}</TD>
+                    <TD className="font-mono text-xs">{r.admissionNo || '—'}</TD>
+                    <TD className="font-medium">{r.fullName || '—'}</TD>
+                    <TD>{r.guardianName || '—'}</TD>
+                    <TD>
+                      {r.error ? (
+                        <Badge variant="danger">{r.error}</Badge>
+                      ) : (
+                        <Badge variant="success">Ready</Badge>
+                      )}
+                    </TD>
+                  </TR>
+                ))}
+              </TBody>
+            </TableWrapper>
 
-            <div className="flex justify-end gap-2 pt-2 border-t border-border">
+            <div className="flex justify-end gap-2 border-t border-border pt-3">
               <Button variant="secondary" onClick={() => setStep(2)}>
                 Back
               </Button>
               <Button disabled={validCount === 0} onClick={runBatchImport}>
-                Import {validCount} Valid Students →
+                Import {validCount} valid student(s)
               </Button>
             </div>
           </div>
@@ -393,11 +433,17 @@ export function StudentImportWizard({
 
         {/* Step 4: Batch Import in Progress */}
         {step === 4 && (
-          <div className="py-8 text-center space-y-4">
+          <div className="space-y-4 py-8 text-center">
             <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-            <p className="text-base font-semibold text-ink">
+            <p className="text-base font-semibold text-ink tabular-nums">
               Importing batch {currentBatchIdx} of {totalBatches}...
             </p>
+            <div className="mx-auto max-w-xs">
+              <ProgressBar
+                value={totalBatches > 0 ? Math.round((currentBatchIdx / totalBatches) * 100) : 0}
+                tone="brand"
+              />
+            </div>
             <p className="text-xs text-ink-muted">
               Creating Auth accounts, setting security claims, and saving student records.
             </p>
@@ -407,55 +453,66 @@ export function StudentImportWizard({
         {/* Step 5: Credentials Sheet */}
         {step === 5 && (
           <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-semibold text-ink">
-                  Import Complete: {importResults.filter((r) => r.ok).length} accounts created
-                </p>
-                <p className="text-xs text-ink-muted">
-                  Print or copy these one-time passwords to distribute to families.
-                </p>
-              </div>
-              <Button size="sm" onClick={() => window.print()}>
-                Print Credential Sheet
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <StatCard
+                label="Accounts created"
+                value={succeededCount}
+                icon={<CheckCircle2 className="h-5 w-5" />}
+                tone="success"
+              />
+              <StatCard
+                label="Failed rows"
+                value={failedCount}
+                icon={<AlertTriangle className="h-5 w-5" />}
+                tone={failedCount > 0 ? 'danger' : 'brand'}
+              />
+            </div>
+
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs text-ink-muted">
+                Print or copy these one-time passwords to distribute to families.
+              </p>
+              <Button size="sm" variant="secondary" onClick={() => window.print()}>
+                <Printer className="h-4 w-4" />
+                Print credential sheet
               </Button>
             </div>
 
-            <div className="max-h-72 overflow-y-auto rounded-lg border border-border bg-surface printable-area">
-              <table className="min-w-full divide-y divide-border text-xs">
-                <thead className="bg-surface-page uppercase text-ink-muted font-medium">
+            <div className="printable-area">
+              <TableWrapper maxHeight>
+                <THead>
                   <tr>
-                    <th className="px-3 py-2 text-left">Admission</th>
-                    <th className="px-3 py-2 text-left">Student Name</th>
-                    <th className="px-3 py-2 text-left">Login Email / ID</th>
-                    <th className="px-3 py-2 text-left">One-Time Temp Password</th>
-                    <th className="px-3 py-2 text-left">Status</th>
+                    <TH>Admission</TH>
+                    <TH>Student name</TH>
+                    <TH>Login email / ID</TH>
+                    <TH>One-time temp password</TH>
+                    <TH>Status</TH>
                   </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
+                </THead>
+                <TBody>
                   {importResults.map((r, i) => (
-                    <tr key={i} className={r.ok ? '' : 'bg-red-50/50'}>
-                      <td className="px-3 py-2 font-mono font-medium">{r.admissionNo}</td>
-                      <td className="px-3 py-2">{r.fullName}</td>
-                      <td className="px-3 py-2 font-mono">{r.loginEmail || '—'}</td>
-                      <td className="px-3 py-2 font-mono font-bold text-primary select-all">
+                    <TR key={i} tone={r.ok ? 'default' : 'warning'}>
+                      <TD className="font-mono text-xs font-medium">{r.admissionNo}</TD>
+                      <TD>{r.fullName}</TD>
+                      <TD className="font-mono text-xs">{r.loginEmail || '—'}</TD>
+                      <TD className="select-all font-mono font-bold text-primary">
                         {r.temporaryPassword || '—'}
-                      </td>
-                      <td className="px-3 py-2">
+                      </TD>
+                      <TD>
                         {r.ok ? (
-                          <span className="text-status-success font-medium">Created</span>
+                          <Badge variant="success">Created</Badge>
                         ) : (
-                          <span className="text-status-danger">{r.error}</span>
+                          <Badge variant="danger">{r.error || 'Failed'}</Badge>
                         )}
-                      </td>
-                    </tr>
+                      </TD>
+                    </TR>
                   ))}
-                </tbody>
-              </table>
+                </TBody>
+              </TableWrapper>
             </div>
 
-            <div className="flex justify-end pt-2 border-t border-border">
-              <Button onClick={onClose}>Close & Finish</Button>
+            <div className="flex justify-end border-t border-border pt-3">
+              <Button onClick={onClose}>Close & finish</Button>
             </div>
           </div>
         )}

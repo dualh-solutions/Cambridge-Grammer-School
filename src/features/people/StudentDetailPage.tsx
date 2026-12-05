@@ -9,11 +9,24 @@ import {
   type UpdateStudentInput,
 } from '@shared/schemas/people';
 import type { StudentDocType, StudentDocument } from '@shared/types';
+import {
+  ArrowLeft,
+  Camera,
+  Download,
+  KeyRound,
+  ShieldAlert,
+  Trash2,
+  Upload,
+  User,
+} from 'lucide-react';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
+import { Avatar, Card, CardBody, CardHeader } from '../../components/ui/Card';
+import { TableWrapper, Tabs, TBody, TD, TH, THead, TR } from '../../components/ui/DataTable';
+import { Select } from '../../components/ui/FormControls';
 import { Input } from '../../components/ui/Input';
 import { ConfirmDialog, Modal } from '../../components/ui/Modal';
-import { SkeletonRows } from '../../components/ui/Skeleton';
+import { SkeletonRows, TableSkeleton } from '../../components/ui/Skeleton';
 import { EmptyState, ErrorState } from '../../components/ui/States';
 import { useClasses, useSections, useSessions } from '../setup/useSetupQueries';
 import {
@@ -109,28 +122,32 @@ export function StudentDetailPage() {
   return (
     <div className="space-y-6">
       {/* Top Banner */}
-      <div className="rounded-lg border border-border bg-surface p-6 shadow-sm">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <Card>
+        <CardBody className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-4">
             {/* Photo Avatar */}
-            <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-full border border-border bg-surface-page">
+            <div className="relative shrink-0">
               {photoUrl ? (
-                <img src={photoUrl} alt={student.fullName} className="h-full w-full object-cover" />
+                <img
+                  src={photoUrl}
+                  alt={student.fullName}
+                  className="h-16 w-16 rounded-full border border-border object-cover"
+                />
               ) : (
-                <div className="flex h-full w-full items-center justify-center text-2xl font-bold text-ink-muted">
-                  {student.fullName.charAt(0)}
-                </div>
+                <Avatar name={student.fullName} size={64} />
               )}
               {photoUploading && (
-                <div className="absolute inset-0 flex items-center justify-center bg-black/40 text-xs text-white">
+                <div className="absolute inset-0 flex items-center justify-center rounded-full bg-black/40 text-xs text-white">
                   ...
                 </div>
               )}
             </div>
 
             <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-xl font-semibold text-ink">{student.fullName}</h1>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h1 className="font-display text-2xl font-bold tracking-tight text-ink">
+                  {student.fullName}
+                </h1>
                 <Badge
                   variant={
                     student.status === 'active'
@@ -139,12 +156,13 @@ export function StudentDetailPage() {
                         ? 'danger'
                         : 'neutral'
                   }
+                  dot
                 >
                   {student.status}
                 </Badge>
               </div>
-              <p className="font-mono text-xs text-ink-muted">
-                Admission No: {student.admissionNo} · ID: {student.id}
+              <p className="mt-0.5 font-mono text-xs text-ink-muted">
+                Admission no: {student.admissionNo} · ID: {student.id}
               </p>
               <p className="mt-1 text-xs text-ink-muted">
                 Guardian: {student.guardianName} ({student.guardianPhone})
@@ -152,10 +170,11 @@ export function StudentDetailPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <label className="cursor-pointer">
-              <span className="inline-flex items-center rounded-md border border-border bg-white px-3 py-1.5 text-xs font-medium text-ink hover:bg-surface-page">
-                {student.photoKey ? 'Change Photo' : 'Upload Photo'}
+              <span className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-surface px-3 text-xs font-medium text-ink transition-colors hover:bg-surface-page">
+                <Camera className="h-3.5 w-3.5" />
+                {student.photoKey ? 'Change photo' : 'Upload photo'}
               </span>
               <input
                 type="file"
@@ -165,32 +184,14 @@ export function StudentDetailPage() {
               />
             </label>
             <Button variant="secondary" size="sm" onClick={() => navigate('/admin/students')}>
-              ← Back to List
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Back to list
             </Button>
           </div>
-        </div>
-      </div>
+        </CardBody>
+      </Card>
 
-      {/* Tabs */}
-      <div className="border-b border-border">
-        <nav className="-mb-px flex gap-6 overflow-x-auto" aria-label="Student tabs">
-          {tabs.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setActiveTab(t.id)}
-              className={[
-                'whitespace-nowrap border-b-2 px-1 py-2.5 text-sm font-medium transition-colors',
-                activeTab === t.id
-                  ? 'border-primary text-primary'
-                  : 'border-transparent text-ink-muted hover:border-border hover:text-ink',
-              ].join(' ')}
-            >
-              {t.label}
-            </button>
-          ))}
-        </nav>
-      </div>
+      <Tabs tabs={tabs} active={activeTab} onChange={setActiveTab} aria-label="Student tabs" />
 
       {/* Tab Content */}
       {activeTab === 'profile' && <ProfileTab student={student} />}
@@ -254,91 +255,86 @@ function ProfileTab({ student }: { student: import('@shared/types').Student }) {
   }, [student, reset]);
 
   return (
-    <form
-      onSubmit={handleSubmit((values) => updateMut.mutate(values))}
-      className="max-w-2xl space-y-4 rounded-lg border border-border bg-surface p-6"
-    >
-      <h2 className="text-base font-semibold text-ink">Personal & Guardian Details</h2>
+    <Card className="max-w-2xl">
+      <CardHeader
+        title="Personal & guardian details"
+        description="Update student identity, guardian contact, and family link."
+      />
+      <CardBody>
+        <form onSubmit={handleSubmit((values) => updateMut.mutate(values))} className="space-y-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Input
+              label="Full name"
+              required
+              error={errors.fullName?.message}
+              {...register('fullName')}
+            />
+            <Select id="edit-student-gender" label="Gender" {...register('gender')}>
+              <option value="M">Male</option>
+              <option value="F">Female</option>
+              <option value="O">Other</option>
+            </Select>
+          </div>
 
-      <div className="grid grid-cols-2 gap-4">
-        <Input
-          label="Full Name"
-          required
-          error={errors.fullName?.message}
-          {...register('fullName')}
-        />
-        <div>
-          <label htmlFor="edit-student-gender" className="mb-1 block text-sm font-medium text-ink">
-            Gender
-          </label>
-          <select
-            id="edit-student-gender"
-            className="block w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-ink"
-            {...register('gender')}
-          >
-            <option value="M">Male</option>
-            <option value="F">Female</option>
-            <option value="O">Other</option>
-          </select>
-        </div>
-      </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Input
+              label="Date of birth"
+              type="date"
+              error={errors.dob?.message}
+              {...register('dob')}
+            />
+            <Input
+              label="Admission date"
+              type="date"
+              error={errors.admissionDate?.message}
+              {...register('admissionDate')}
+            />
+          </div>
 
-      <div className="grid grid-cols-2 gap-4">
-        <Input label="Date of Birth" type="date" error={errors.dob?.message} {...register('dob')} />
-        <Input
-          label="Admission Date"
-          type="date"
-          error={errors.admissionDate?.message}
-          {...register('admissionDate')}
-        />
-      </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Input
+              label="Guardian name"
+              required
+              error={errors.guardianName?.message}
+              {...register('guardianName')}
+            />
+            <Input
+              label="Guardian phone"
+              required
+              error={errors.guardianPhone?.message}
+              {...register('guardianPhone')}
+            />
+          </div>
 
-      <div className="grid grid-cols-2 gap-4">
-        <Input
-          label="Guardian Name"
-          required
-          error={errors.guardianName?.message}
-          {...register('guardianName')}
-        />
-        <Input
-          label="Guardian Phone"
-          required
-          error={errors.guardianPhone?.message}
-          {...register('guardianPhone')}
-        />
-      </div>
+          <Input
+            label="Residential address"
+            error={errors.address?.message}
+            {...register('address')}
+          />
 
-      <Input label="Residential Address" error={errors.address?.message} {...register('address')} />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Input
+              label="Family ID"
+              hint="Links siblings together for combined fees & discounts"
+              error={errors.familyId?.message}
+              {...register('familyId')}
+            />
+            <Select id="edit-student-status" label="Status" {...register('status')}>
+              <option value="active">Active</option>
+              <option value="withdrawn">Withdrawn</option>
+              <option value="graduated">Graduated</option>
+            </Select>
+          </div>
 
-      <div className="grid grid-cols-2 gap-4">
-        <Input
-          label="Family ID"
-          hint="Links siblings together for combined fees & discounts"
-          error={errors.familyId?.message}
-          {...register('familyId')}
-        />
-        <div>
-          <label htmlFor="edit-student-status" className="mb-1 block text-sm font-medium text-ink">
-            Status
-          </label>
-          <select
-            id="edit-student-status"
-            className="block w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-ink"
-            {...register('status')}
-          >
-            <option value="active">Active</option>
-            <option value="withdrawn">Withdrawn</option>
-            <option value="graduated">Graduated</option>
-          </select>
-        </div>
-      </div>
-
-      <div className="flex justify-end pt-2">
-        <Button type="submit" loading={updateMut.isPending}>
-          Save Profile
-        </Button>
-      </div>
-    </form>
+          <div className="flex justify-end pt-2">
+            <Button type="submit" loading={updateMut.isPending}>
+              <User className="h-4 w-4" />
+              Save profile
+            </Button>
+          </div>
+        </form>
+      </CardBody>
+    </Card>
   );
 }
 
@@ -584,92 +580,95 @@ function DocumentsTab({
   return (
     <div className="space-y-6">
       {/* Upload Box */}
-      <div className="rounded-lg border border-border bg-surface p-5">
-        <h3 className="text-sm font-semibold text-ink">Upload Document</h3>
-        <p className="text-xs text-ink-muted">
-          Allowed types: PDF, JPEG, PNG, WebP (max 5 MB). Stored securely in private Cloudflare R2.
-        </p>
+      <Card>
+        <CardHeader
+          title="Upload document"
+          description="Allowed types: PDF, JPEG, PNG, WebP (max 5 MB). Stored securely in private Cloudflare R2."
+        />
+        <CardBody>
+          <div className="flex flex-col items-start justify-between gap-4 rounded-xl border-2 border-dashed border-border bg-surface-page/50 p-5 sm:flex-row sm:items-center">
+            <div className="w-full sm:w-64">
+              <Select
+                aria-label="Document type"
+                compact
+                value={docType}
+                onChange={(e) => setDocType(e.target.value as StudentDocType)}
+              >
+                <option value="birth-certificate">Birth Certificate / B-Form</option>
+                <option value="previous-result">Previous School Result</option>
+                <option value="other">Other Document</option>
+              </Select>
+            </div>
 
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          <select
-            value={docType}
-            onChange={(e) => setDocType(e.target.value as StudentDocType)}
-            className="rounded-md border border-border bg-surface px-3 py-1.5 text-xs text-ink"
-          >
-            <option value="birth-certificate">Birth Certificate / B-Form</option>
-            <option value="previous-result">Previous School Result</option>
-            <option value="other">Other Document</option>
-          </select>
-
-          <label className="cursor-pointer">
-            <span className="inline-flex items-center rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-white hover:opacity-90">
-              {uploading ? 'Uploading...' : 'Choose File & Upload'}
-            </span>
-            <input
-              type="file"
-              accept=".pdf,image/jpeg,image/png,image/webp"
-              disabled={uploading}
-              className="hidden"
-              onChange={handleFileChange}
-            />
-          </label>
-        </div>
-      </div>
+            <label className="cursor-pointer">
+              <span className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-white shadow-xs transition-colors hover:bg-primary-700">
+                <Upload className="h-4 w-4" />
+                {uploading ? 'Uploading...' : 'Choose file & upload'}
+              </span>
+              <input
+                type="file"
+                accept=".pdf,image/jpeg,image/png,image/webp"
+                disabled={uploading}
+                className="hidden"
+                onChange={handleFileChange}
+              />
+            </label>
+          </div>
+        </CardBody>
+      </Card>
 
       {/* Documents List */}
       {isLoading ? (
-        <SkeletonRows rows={3} />
+        <TableSkeleton rows={3} />
       ) : documents.length === 0 ? (
         <EmptyState
           title="No documents uploaded"
           description="Upload student B-form, birth certificate, or previous school reports."
         />
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-border bg-surface">
-          <table className="min-w-full divide-y divide-border text-sm">
-            <thead className="bg-surface-page text-left text-xs font-medium uppercase text-ink-muted">
-              <tr>
-                <th className="px-4 py-3">Document Name</th>
-                <th className="px-4 py-3">Type</th>
-                <th className="px-4 py-3">Size</th>
-                <th className="px-4 py-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {documents.map((d) => (
-                <tr key={d.id} className="hover:bg-surface-page/50">
-                  <td className="px-4 py-3 font-medium text-ink">{d.name}</td>
-                  <td className="px-4 py-3 capitalize text-ink-muted">
-                    {d.type.replace('-', ' ')}
-                  </td>
-                  <td className="px-4 py-3 text-xs text-ink-muted">
-                    {(d.size / 1024).toFixed(0)} KB
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    <div className="inline-flex items-center gap-2">
-                      <Button variant="secondary" size="sm" onClick={() => downloadDoc(d.r2Key)}>
-                        Download
-                      </Button>
-                      <Button
-                        variant="danger"
-                        size="sm"
-                        loading={deleteFileMut.isPending}
-                        onClick={() =>
-                          deleteFileMut.mutate({
-                            r2Key: d.r2Key,
-                            documentId: d.id,
-                          })
-                        }
-                      >
-                        Delete
-                      </Button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <TableWrapper>
+          <THead>
+            <tr>
+              <TH>Document name</TH>
+              <TH>Type</TH>
+              <TH>Size</TH>
+              <TH align="right">Actions</TH>
+            </tr>
+          </THead>
+          <TBody>
+            {documents.map((d) => (
+              <TR key={d.id}>
+                <TD className="font-medium text-ink">{d.name}</TD>
+                <TD className="capitalize text-ink-muted">{d.type.replace('-', ' ')}</TD>
+                <TD className="text-xs tabular-nums text-ink-muted">
+                  {(d.size / 1024).toFixed(0)} KB
+                </TD>
+                <TD align="right">
+                  <div className="inline-flex items-center gap-2">
+                    <Button variant="secondary" size="sm" onClick={() => downloadDoc(d.r2Key)}>
+                      <Download className="h-3.5 w-3.5" />
+                      Download
+                    </Button>
+                    <Button
+                      variant="danger-outline"
+                      size="sm"
+                      loading={deleteFileMut.isPending}
+                      onClick={() =>
+                        deleteFileMut.mutate({
+                          r2Key: d.r2Key,
+                          documentId: d.id,
+                        })
+                      }
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      Delete
+                    </Button>
+                  </div>
+                </TD>
+              </TR>
+            ))}
+          </TBody>
+        </TableWrapper>
       )}
     </div>
   );
@@ -690,52 +689,66 @@ function AccountTab({ student }: { student: import('@shared/types').Student }) {
   return (
     <div className="max-w-xl space-y-6">
       {/* Account Info */}
-      <div className="rounded-lg border border-border bg-surface p-6 space-y-4">
-        <h2 className="text-base font-semibold text-ink">Account & Sign-In</h2>
-        <div className="text-sm space-y-2">
-          <div>
-            <span className="text-xs text-ink-muted block">Login Identifier / Email:</span>
-            <span className="font-mono font-medium text-ink">{student.loginEmail}</span>
+      <Card>
+        <CardHeader title="Account & sign-in" description="Manage portal credentials and access." />
+        <CardBody className="space-y-4">
+          <div className="space-y-2 text-sm">
+            <div>
+              <span className="block text-xs text-ink-muted">Login identifier / Email</span>
+              <span className="font-mono font-medium text-ink">{student.loginEmail}</span>
+            </div>
+            <div>
+              <span className="block text-xs text-ink-muted">Linked Auth UID</span>
+              <span className="font-mono text-xs text-ink-muted">{student.uid}</span>
+            </div>
           </div>
-          <div>
-            <span className="text-xs text-ink-muted block">Linked Auth UID:</span>
-            <span className="font-mono text-xs text-ink-muted">{student.uid}</span>
-          </div>
-        </div>
 
-        <div className="pt-2 flex flex-wrap gap-2">
-          <Button
-            variant="secondary"
-            loading={resetPasswordMut.isPending}
-            onClick={async () => {
-              const res = await resetPasswordMut.mutateAsync(student.uid);
-              setTempPassword(res.temporaryPassword ?? null);
-            }}
-          >
-            Reset Password
-          </Button>
-
-          {student.status === 'active' ? (
-            <Button variant="secondary" onClick={() => setConfirmDeactivate(true)}>
-              Deactivate Sign-In
-            </Button>
-          ) : (
+          <div className="flex flex-wrap gap-2 pt-2">
             <Button
               variant="secondary"
-              loading={setActiveMut.isPending}
-              onClick={() => setActiveMut.mutate({ uid: student.uid, active: true })}
+              loading={resetPasswordMut.isPending}
+              onClick={async () => {
+                const res = await resetPasswordMut.mutateAsync(student.uid);
+                setTempPassword(res.temporaryPassword ?? null);
+              }}
             >
-              Activate Sign-In
+              <KeyRound className="h-4 w-4" />
+              Reset password
             </Button>
-          )}
 
-          {student.status !== 'withdrawn' && (
+            {student.status !== 'active' && (
+              <Button
+                variant="secondary"
+                loading={setActiveMut.isPending}
+                onClick={() => setActiveMut.mutate({ uid: student.uid, active: true })}
+              >
+                Activate sign-in
+              </Button>
+            )}
+          </div>
+        </CardBody>
+      </Card>
+
+      {/* Danger Zone */}
+      {student.status !== 'withdrawn' && (
+        <Card variant="danger-zone">
+          <CardHeader
+            title="Danger zone"
+            description="Deactivating or withdrawing revokes active portal sessions."
+          />
+          <CardBody className="flex flex-wrap gap-2">
+            {student.status === 'active' && (
+              <Button variant="danger-outline" onClick={() => setConfirmDeactivate(true)}>
+                <ShieldAlert className="h-4 w-4" />
+                Deactivate sign-in
+              </Button>
+            )}
             <Button variant="danger" onClick={() => setWithdrawModalOpen(true)}>
-              Withdraw Student
+              Withdraw student
             </Button>
-          )}
-        </div>
-      </div>
+          </CardBody>
+        </Card>
+      )}
 
       {/* One-Time Password Alert */}
       {tempPassword && (

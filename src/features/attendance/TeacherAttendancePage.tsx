@@ -1,24 +1,17 @@
-/**
- * Teacher Attendance Page
- * Mobile-first attendance marking sheet for class teachers.
- * - Shows today's date by default
- * - Lists enrolled students sorted by roll number
- * - Large P / A / L / LV buttons per student
- * - "Mark all present" default applied on load
- * - Counts bar updates live as teacher toggles
- * - Submit button with confirmation dialog
- * - If already submitted: shows read-only view with option for admin to correct
- */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { doc, getDoc } from 'firebase/firestore';
+import { CheckCheck, CircleCheck } from 'lucide-react';
 import { db } from '../../lib/firebase';
 import { useAuth } from '../auth/useAuth';
 import { useSchoolSettings } from '../setup/useSetupQueries';
 import { useAttendanceSheet, useSectionRoster, useSubmitAttendance } from './useAttendanceQueries';
+import { Badge } from '../../components/ui/Badge';
+import { Button } from '../../components/ui/Button';
+import { Card, CardBody, PageHeader } from '../../components/ui/Card';
+import { ConfirmDialog } from '../../components/ui/Modal';
 import { SkeletonRows } from '../../components/ui/Skeleton';
 import { EmptyState, ErrorState } from '../../components/ui/States';
-import { Badge } from '../../components/ui/Badge';
 import type { AttendanceStatus, Teacher } from '@shared/types';
 
 const STATUS_LABELS: Record<AttendanceStatus, string> = {
@@ -28,14 +21,19 @@ const STATUS_LABELS: Record<AttendanceStatus, string> = {
   LV: 'Leave',
 };
 
-const STATUS_STYLES: Record<AttendanceStatus, string> = {
-  P: 'bg-green-600 text-white',
-  A: 'bg-red-600 text-white',
-  L: 'bg-yellow-500 text-white',
-  LV: 'bg-blue-500 text-white',
+const STATUS_ACTIVE: Record<AttendanceStatus, string> = {
+  P: 'border-status-success bg-status-success text-white',
+  A: 'border-status-danger bg-status-danger text-white',
+  L: 'border-status-warning bg-status-warning text-white',
+  LV: 'border-status-info bg-status-info text-white',
 };
 
-const STATUS_INACTIVE = 'bg-surface-page text-ink-muted border border-border hover:bg-border/40';
+const STATUS_BADGE_TONE: Record<AttendanceStatus, 'success' | 'danger' | 'warning' | 'info'> = {
+  P: 'success',
+  A: 'danger',
+  L: 'warning',
+  LV: 'info',
+};
 
 function todayISO(): string {
   return new Date().toISOString().slice(0, 10);
@@ -45,10 +43,6 @@ export function TeacherAttendancePage() {
   const { state } = useAuth();
   const user = state.status === 'authenticated' ? state.user : null;
 
-  // We get classTeacherOf from the teacher's Firestore doc.
-  // For the teacher portal we re-use the teacher record from peopleApi.
-  // But simpler: teacher's classTeacherOf is in their custom claims via entityId.
-  // We'll fetch the teacher doc to get classTeacherOf and sectionIds.
   const [sectionId, setSectionId] = useState<string>('');
   const [date, setDate] = useState<string>(todayISO());
   const [records, setRecords] = useState<Record<string, AttendanceStatus>>({});
@@ -58,7 +52,6 @@ export function TeacherAttendancePage() {
   const schoolQuery = useSchoolSettings();
   const sessionId = schoolQuery.data?.currentSessionId ?? '';
 
-  // Fetch the teacher's own document to get their classTeacherOf section
   const teacherQuery = useTeacherSelf(user?.entityId ?? '');
   const teacherDoc = teacherQuery.data;
   const teacherLoading = teacherQuery.isLoading;
@@ -75,7 +68,6 @@ export function TeacherAttendancePage() {
 
   const roster = useMemo(() => rosterQuery.data ?? [], [rosterQuery.data]);
 
-  // Reset local records whenever date or loaded sheet/roster changes
   useEffect(() => {
     setSubmitted(false);
     if (sheetQuery.data) {
@@ -122,7 +114,6 @@ export function TeacherAttendancePage() {
     setSubmitted(true);
   }
 
-  // Loading & error states
   if (teacherLoading || schoolQuery.isLoading) {
     return (
       <div className="space-y-4">
@@ -185,101 +176,110 @@ export function TeacherAttendancePage() {
   const isReadOnly = isAlreadySubmitted && !submitted;
 
   return (
-    <div className="space-y-4 pb-4">
-      {/* Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-lg font-semibold text-ink">Attendance</h1>
-          <p className="text-sm text-ink-muted">{teacherDoc.classTeacherOf}</p>
-        </div>
-        <div className="flex items-center gap-2">
+    <div className="space-y-5">
+      <PageHeader
+        title="Attendance"
+        description={`Section ${teacherDoc.classTeacherOf}`}
+        actions={
           <input
             type="date"
             value={date}
             max={todayISO()}
             onChange={(e) => setDate(e.target.value)}
-            className="rounded border border-border bg-surface px-2.5 py-1.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary"
+            aria-label="Attendance date"
+            className="h-10 rounded-md border border-border-strong bg-white px-3 text-body text-ink shadow-xs focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-100"
           />
-        </div>
-      </div>
+        }
+      />
 
-      {/* Counts bar */}
-      <div className="flex flex-wrap gap-2 rounded-lg border border-border bg-surface px-4 py-3">
-        {(['P', 'A', 'L', 'LV'] as AttendanceStatus[]).map((s) => (
-          <div key={s} className="flex items-center gap-1.5">
-            <span
-              className={`inline-flex h-5 min-w-5 items-center justify-center rounded px-1 text-xs font-bold ${STATUS_STYLES[s]}`}
-            >
-              {s}
-            </span>
-            <span className="text-sm font-medium text-ink">{counts[s]}</span>
-            <span className="text-xs text-ink-muted">{STATUS_LABELS[s]}</span>
+      {/* Sticky summary header */}
+      <Card variant="flat" className="sticky top-14 z-20 bg-white/95 backdrop-blur md:top-16">
+        <CardBody className="flex flex-wrap items-center justify-between gap-3 py-3">
+          <div className="flex flex-wrap items-center gap-2">
+            {(['P', 'A', 'L', 'LV'] as AttendanceStatus[]).map((s) => (
+              <Badge key={s} variant={STATUS_BADGE_TONE[s]}>
+                <span className="font-bold">{s}</span>
+                <span className="tabular-nums">{counts[s]}</span>
+                <span className="hidden sm:inline">{STATUS_LABELS[s]}</span>
+              </Badge>
+            ))}
           </div>
-        ))}
-        <div className="ml-auto text-xs text-ink-muted">Total: {roster.length}</div>
-      </div>
-
-      {/* Already submitted banner */}
-      {isAlreadySubmitted && (
-        <div className="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
-          ✓ Attendance has already been submitted for this date.
-          {sheetQuery.data?.corrected && (
-            <span className="ml-2 font-medium">
-              (Corrected by admin: {sheetQuery.data.correctionReason})
-            </span>
+          {!isReadOnly && roster.length > 0 && (
+            <Button variant="ghost" size="sm" onClick={markAllPresent}>
+              <CheckCheck size={16} aria-hidden="true" />
+              Mark all present
+            </Button>
           )}
+        </CardBody>
+      </Card>
+
+      {isAlreadySubmitted && (
+        <div className="flex items-center gap-2.5 rounded-lg border border-status-success-line bg-status-success-soft px-4 py-3 text-body text-status-success">
+          <CircleCheck size={18} className="shrink-0" aria-hidden="true" />
+          <span>
+            Attendance has already been submitted for this date.
+            {sheetQuery.data?.corrected && (
+              <span className="ml-2 font-semibold">
+                (Corrected by admin: {sheetQuery.data.correctionReason})
+              </span>
+            )}
+          </span>
         </div>
       )}
 
-      {/* Not today warning */}
       {!isToday && !isAlreadySubmitted && (
-        <div className="rounded-lg border border-yellow-200 bg-yellow-50 px-4 py-3 text-sm text-yellow-800">
-          ⚠ You can only submit attendance for today. Contact admin for past-date corrections.
+        <div className="rounded-lg border border-status-warning-line bg-status-warning-soft px-4 py-3 text-body text-status-warning">
+          You can only submit attendance for today. Contact admin for past-date corrections.
         </div>
       )}
 
-      {/* Empty roster */}
-      {roster.length === 0 && (
+      {roster.length === 0 ? (
         <EmptyState
           title="No students enrolled"
           description="No active students are enrolled in this section for the current session."
         />
-      )}
-
-      {/* Roster */}
-      {roster.length > 0 && (
-        <div className="space-y-2">
+      ) : (
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {roster.map((enrollment, idx) => {
             const current = records[enrollment.studentId] ?? 'P';
             return (
               <div
                 key={enrollment.studentId}
-                className="flex items-center gap-3 rounded-lg border border-border bg-surface px-3 py-3 sm:px-4"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-white px-4 py-3 shadow-card"
               >
-                {/* Roll no + name */}
-                <div className="w-6 shrink-0 text-center text-xs font-medium text-ink-muted">
-                  {enrollment.rollNo ?? idx + 1}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-ink">{enrollment.studentName}</p>
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="w-7 shrink-0 text-center text-small font-semibold tabular-nums text-ink-muted">
+                    {String(enrollment.rollNo ?? idx + 1).padStart(2, '0')}
+                  </span>
+                  <p className="truncate text-body font-semibold text-ink">
+                    {enrollment.studentName}
+                  </p>
                 </div>
 
-                {/* Status buttons */}
-                <div className="flex shrink-0 gap-1">
-                  {(['P', 'A', 'L', 'LV'] as AttendanceStatus[]).map((s) => (
-                    <button
-                      key={s}
-                      type="button"
-                      disabled={isReadOnly}
-                      onClick={() => setStatus(enrollment.studentId, s)}
-                      className={`min-w-[2.75rem] rounded px-2 py-1.5 text-xs font-bold transition-colors ${
-                        current === s ? STATUS_STYLES[s] : STATUS_INACTIVE
-                      } ${isReadOnly ? 'cursor-default opacity-80' : ''}`}
-                      title={STATUS_LABELS[s]}
-                    >
-                      {s}
-                    </button>
-                  ))}
+                <div className="inline-flex shrink-0 gap-1.5">
+                  {(['P', 'A', 'L', 'LV'] as AttendanceStatus[]).map((s) => {
+                    const selected = current === s;
+                    return (
+                      <button
+                        key={s}
+                        type="button"
+                        disabled={isReadOnly}
+                        aria-pressed={selected}
+                        onClick={() => setStatus(enrollment.studentId, s)}
+                        title={STATUS_LABELS[s]}
+                        className={[
+                          'h-11 min-w-11 rounded-md border px-3 text-body font-bold transition active:scale-95',
+                          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500',
+                          selected
+                            ? STATUS_ACTIVE[s]
+                            : 'border-border-strong bg-white text-ink-muted hover:bg-surface-sunken',
+                          isReadOnly ? 'cursor-default opacity-80' : '',
+                        ].join(' ')}
+                      >
+                        {s}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             );
@@ -287,68 +287,38 @@ export function TeacherAttendancePage() {
         </div>
       )}
 
-      {/* Action buttons */}
+      {/* Sticky save bar */}
       {!isReadOnly && roster.length > 0 && (
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <button
-            type="button"
-            onClick={markAllPresent}
-            className="rounded-lg border border-border bg-surface px-4 py-2.5 text-sm font-medium text-ink hover:bg-surface-page"
-          >
-            Mark all Present
-          </button>
-          <button
-            type="button"
+        <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-white/95 p-3 shadow-pop backdrop-blur md:bottom-4">
+          <span className="text-small font-semibold tabular-nums text-ink-muted">
+            {Object.keys(records).length} of {roster.length} marked
+          </span>
+          <Button
+            size="lg"
             disabled={!isToday || submitMut.isPending}
+            loading={submitMut.isPending}
             onClick={() => setShowConfirm(true)}
-            className="flex-1 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary/90 disabled:opacity-50"
+            className="w-full sm:w-auto"
           >
-            {submitMut.isPending ? 'Submitting…' : 'Submit Attendance'}
-          </button>
+            Save attendance
+          </Button>
         </div>
       )}
 
-      {/* Confirmation dialog */}
-      {showConfirm && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center">
-          <div className="w-full max-w-sm rounded-t-2xl bg-surface p-6 shadow-xl sm:rounded-2xl">
-            <h3 className="text-base font-semibold text-ink">Submit Attendance?</h3>
-            <p className="mt-2 text-sm text-ink-muted">
-              You are submitting attendance for <span className="font-medium">{date}</span>.
-            </p>
-            <div className="mt-3 flex flex-wrap gap-2 text-sm">
-              <Badge variant="success">Present: {counts.P}</Badge>
-              <Badge variant="danger">Absent: {counts.A}</Badge>
-              <Badge variant="warning">Late: {counts.L}</Badge>
-              <Badge variant="info">Leave: {counts.LV}</Badge>
-            </div>
-            <p className="mt-3 text-xs text-ink-muted">
-              Once submitted, only the admin can make corrections.
-            </p>
-            <div className="mt-4 flex gap-2">
-              <button
-                type="button"
-                onClick={() => setShowConfirm(false)}
-                className="flex-1 rounded-lg border border-border px-4 py-2 text-sm font-medium text-ink hover:bg-surface-page"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleSubmit}
-                className="flex-1 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary/90"
-              >
-                Confirm & Submit
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        open={showConfirm}
+        title="Submit attendance?"
+        message={`Submit attendance for ${date} (Present ${counts.P}, Absent ${counts.A}, Late ${counts.L}, Leave ${counts.LV})? Only an admin can make corrections after submission.`}
+        confirmLabel="Confirm & submit"
+        confirmVariant="primary"
+        loading={submitMut.isPending}
+        onConfirm={() => void handleSubmit()}
+        onCancel={() => setShowConfirm(false)}
+      />
     </div>
   );
 }
 
-// ─── Helper hook: fetch the teacher's own Firestore doc ───────────────────────
 function useTeacherSelf(teacherId: string) {
   return useQuery({
     queryKey: ['teacher', 'self', teacherId],

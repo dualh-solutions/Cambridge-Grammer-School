@@ -13,11 +13,36 @@ import type {
   SchoolClass,
   Student,
 } from '@shared/types';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  CreditCard,
+  Download,
+  FileBarChart2,
+  Layers,
+  Percent,
+  Printer,
+  Receipt,
+  RotateCcw,
+  Search,
+} from 'lucide-react';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
+import {
+  Avatar,
+  Card,
+  CardBody,
+  CardHeader,
+  Money,
+  PageHeader,
+  ProgressBar,
+  StatCard,
+} from '../../components/ui/Card';
+import { TableWrapper, Tabs, TBody, TD, TH, THead, TR } from '../../components/ui/DataTable';
+import { Select } from '../../components/ui/FormControls';
 import { Input } from '../../components/ui/Input';
 import { Modal } from '../../components/ui/Modal';
-import { SkeletonRows } from '../../components/ui/Skeleton';
+import { SkeletonRows, TableSkeleton } from '../../components/ui/Skeleton';
 import { EmptyState, ErrorState } from '../../components/ui/States';
 import { useStudents } from '../people/usePeopleQueries';
 import {
@@ -150,65 +175,38 @@ export function AdminFeesPage() {
     setTab('collect');
   }
 
-  const tabs: Array<{ id: FeeTab; label: string }> = [
-    { id: 'vouchers', label: 'Vouchers' },
-    { id: 'collect', label: 'Collect Payment' },
-    { id: 'structures', label: 'Fee Structures' },
-    { id: 'discounts', label: 'Discounts' },
-    { id: 'reports', label: 'Defaulters & Reports' },
+  const tabs: Array<{ id: FeeTab; label: string; icon: React.ReactNode }> = [
+    { id: 'vouchers', label: 'Vouchers', icon: <Receipt className="h-4 w-4" /> },
+    { id: 'collect', label: 'Collect payment', icon: <CreditCard className="h-4 w-4" /> },
+    { id: 'structures', label: 'Fee structures', icon: <Layers className="h-4 w-4" /> },
+    { id: 'discounts', label: 'Discounts', icon: <Percent className="h-4 w-4" /> },
+    { id: 'reports', label: 'Defaulters & reports', icon: <FileBarChart2 className="h-4 w-4" /> },
   ];
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-xl font-semibold text-ink">Fees & Vouchers</h1>
-          <p className="mt-1 text-sm text-ink-muted">
-            Configure class fee structures, generate monthly vouchers, collect payments, and track
-            dues.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <label htmlFor="fees-session" className="text-xs font-medium text-ink-muted">
-            Session:
-          </label>
-          <select
-            id="fees-session"
-            value={effectiveSessionId}
-            onChange={(e) => setSelectedSessionId(e.target.value)}
-            className="rounded-md border border-border bg-surface px-3 py-1.5 text-sm text-ink"
-          >
-            {sessions.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name} {s.isCurrent ? '(Current)' : ''}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      {/* Tabs */}
-      <div className="border-b border-border">
-        <nav className="-mb-px flex gap-4 overflow-x-auto" aria-label="Fee management tabs">
-          {tabs.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setTab(t.id)}
-              className={[
-                'whitespace-nowrap border-b-2 px-1 py-2.5 text-sm font-medium transition-colors',
-                tab === t.id
-                  ? 'border-primary text-primary'
-                  : 'border-transparent text-ink-muted hover:border-border hover:text-ink',
-              ].join(' ')}
+      <PageHeader
+        title="Fees & vouchers"
+        description="Configure class fee structures, generate monthly vouchers, collect payments, and track dues."
+        actions={
+          <div className="w-full sm:w-56">
+            <Select
+              aria-label="Academic session"
+              compact
+              value={effectiveSessionId}
+              onChange={(e) => setSelectedSessionId(e.target.value)}
             >
-              {t.label}
-            </button>
-          ))}
-        </nav>
-      </div>
+              {sessions.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name} {s.isCurrent ? '(Current)' : ''}
+                </option>
+              ))}
+            </Select>
+          </div>
+        }
+      />
+
+      <Tabs tabs={tabs} active={tab} onChange={setTab} aria-label="Fee management tabs" />
 
       {!effectiveSessionId ? (
         <EmptyState
@@ -379,59 +377,45 @@ function VouchersTab({
   return (
     <div className="space-y-5">
       {/* Generate Monthly Vouchers bar */}
-      <div className="rounded-lg border border-border bg-surface p-4">
-        <h2 className="text-sm font-semibold text-ink">Generate Monthly Vouchers</h2>
-        <p className="mt-0.5 text-xs text-ink-muted">
-          Safe to re-run — students who already have a voucher for the selected month are skipped.
-        </p>
-
-        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-4">
-          <div>
-            <label htmlFor="gen-month" className="mb-1 block text-xs font-medium text-ink-muted">
-              Month
-            </label>
-            <input
+      <Card>
+        <CardHeader
+          title="Generate monthly vouchers"
+          description="Safe to re-run — students who already have a voucher for the selected month are skipped."
+        />
+        <CardBody>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
+            <Input
               id="gen-month"
+              label="Month"
               type="month"
               value={genMonth}
               onChange={(e) => setGenMonth(e.target.value)}
-              className="w-full rounded-md border border-border bg-surface px-3 py-1.5 text-sm text-ink"
             />
-          </div>
 
-          <div>
-            <label htmlFor="gen-class" className="mb-1 block text-xs font-medium text-ink-muted">
-              Class (optional)
-            </label>
-            <select
+            <Select
               id="gen-class"
+              label="Class (optional)"
               value={genClassId}
               onChange={(e) => {
                 setGenClassId(e.target.value);
                 setGenSectionId('');
               }}
-              className="w-full rounded-md border border-border bg-surface px-3 py-1.5 text-sm text-ink"
             >
-              <option value="">All Classes</option>
+              <option value="">All classes</option>
               {classes.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
                 </option>
               ))}
-            </select>
-          </div>
+            </Select>
 
-          <div>
-            <label htmlFor="gen-section" className="mb-1 block text-xs font-medium text-ink-muted">
-              Section (optional)
-            </label>
-            <select
+            <Select
               id="gen-section"
+              label="Section (optional)"
               value={genSectionId}
               onChange={(e) => setGenSectionId(e.target.value)}
-              className="w-full rounded-md border border-border bg-surface px-3 py-1.5 text-sm text-ink"
             >
-              <option value="">All Sections</option>
+              <option value="">All sections</option>
               {sections
                 .filter((s) => !genClassId || s.classId === genClassId)
                 .map((s) => (
@@ -439,77 +423,74 @@ function VouchersTab({
                     {s.displayName}
                   </option>
                 ))}
-            </select>
+            </Select>
+
+            <div className="flex items-end">
+              <Button
+                className="w-full"
+                loading={genMut.isPending}
+                disabled={!genMonth}
+                onClick={() => void handleGenerate()}
+              >
+                <Receipt className="h-4 w-4" />
+                Generate vouchers
+              </Button>
+            </div>
           </div>
 
-          <div className="flex items-end">
-            <Button
-              className="w-full"
-              loading={genMut.isPending}
-              disabled={!genMonth}
-              onClick={() => void handleGenerate()}
-            >
-              Generate Vouchers
-            </Button>
-          </div>
-        </div>
-
-        {missingClassesWarn.length > 0 && (
-          <div className="mt-3 rounded-md border border-yellow-300 bg-yellow-50 px-3 py-2 text-xs text-yellow-800">
-            Skipped students in class(es) without a configured fee structure:{' '}
-            <strong>{missingClassesWarn.join(', ')}</strong>. Set tuition in the{' '}
-            <strong>Fee Structures</strong> tab first.
-          </div>
-        )}
-      </div>
+          {missingClassesWarn.length > 0 && (
+            <div className="mt-3 flex items-start gap-2 rounded-lg border border-status-warning/30 bg-status-warning-soft px-3 py-2 text-xs text-status-warning">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>
+                Skipped students in class(es) without a configured fee structure:{' '}
+                <strong>{missingClassesWarn.join(', ')}</strong>. Set tuition in the{' '}
+                <strong>Fee structures</strong> tab first.
+              </span>
+            </div>
+          )}
+        </CardBody>
+      </Card>
 
       {/* Filters */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <Input
-          label="Search student or voucher #"
-          placeholder="Name, admission no., V-000001..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-        <div>
-          <label htmlFor="filter-month" className="mb-1 block text-sm font-medium text-ink">
-            Month
-          </label>
-          <select
+      <Card>
+        <CardBody className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <Input
+            label="Search student or voucher #"
+            placeholder="Name, admission no., V-000001..."
+            leadingIcon={<Search className="h-4 w-4" />}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+          <Select
             id="filter-month"
+            label="Month"
             value={filterMonth}
             onChange={(e) => setFilterMonth(e.target.value)}
-            className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-ink"
           >
-            <option value="">All Months</option>
+            <option value="">All months</option>
             {months.map((m) => (
               <option key={m} value={m}>
                 {m}
               </option>
             ))}
-          </select>
-        </div>
-        <div>
-          <label htmlFor="filter-status" className="mb-1 block text-sm font-medium text-ink">
-            Status
-          </label>
-          <select
+          </Select>
+          <Select
             id="filter-status"
+            label="Status"
             value={filterStatus}
             onChange={(e) => setFilterStatus(e.target.value as 'all' | InvoiceStatus)}
-            className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-ink"
           >
-            <option value="all">All Statuses</option>
+            <option value="all">All statuses</option>
             <option value="unpaid">Unpaid</option>
             <option value="partial">Partial</option>
             <option value="paid">Paid</option>
-          </select>
-        </div>
-      </div>
+          </Select>
+        </CardBody>
+      </Card>
 
       {/* Vouchers table */}
       {isLoading ? (
-        <SkeletonRows rows={6} />
+        <TableSkeleton rows={6} />
       ) : isError ? (
         <ErrorState
           message="Could not load vouchers."
@@ -519,72 +500,78 @@ function VouchersTab({
       ) : filtered.length === 0 ? (
         <EmptyState
           title="No vouchers found"
-          description="Configure fee structures for your classes and click Generate Vouchers above."
+          description="Configure fee structures for your classes and click Generate vouchers above."
         />
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-border bg-surface">
-          <table className="min-w-full divide-y divide-border text-sm">
-            <thead className="bg-surface-page text-left text-xs font-medium uppercase text-ink-muted">
-              <tr>
-                <th className="px-4 py-3">Voucher #</th>
-                <th className="px-4 py-3">Student</th>
-                <th className="px-4 py-3">Section</th>
-                <th className="px-4 py-3">Month</th>
-                <th className="px-4 py-3 text-right">Total</th>
-                <th className="px-4 py-3 text-right">Paid</th>
-                <th className="px-4 py-3 text-right">Balance</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {filtered.map((inv) => (
-                <tr key={inv.id} className="hover:bg-surface-page/50">
-                  <td className="px-4 py-3 font-mono text-xs text-ink">{inv.voucherNo}</td>
-                  <td className="px-4 py-3">
-                    <div className="font-medium text-ink">{inv.studentName}</div>
-                    <div className="font-mono text-xs text-ink-muted">
-                      {inv.admissionNo || inv.studentId}
+        <TableWrapper>
+          <THead>
+            <tr>
+              <TH>Voucher #</TH>
+              <TH>Student</TH>
+              <TH>Section</TH>
+              <TH>Month</TH>
+              <TH align="right">Total</TH>
+              <TH align="right">Paid</TH>
+              <TH align="right">Balance</TH>
+              <TH>Status</TH>
+              <TH align="right">Actions</TH>
+            </tr>
+          </THead>
+          <TBody>
+            {filtered.map((inv) => (
+              <TR key={inv.id}>
+                <TD className="font-mono text-xs text-ink">{inv.voucherNo}</TD>
+                <TD>
+                  <div className="flex items-center gap-2.5">
+                    <Avatar name={inv.studentName} size={28} />
+                    <div>
+                      <div className="font-medium text-ink">{inv.studentName}</div>
+                      <div className="font-mono text-xs text-ink-muted">
+                        {inv.admissionNo || inv.studentId}
+                      </div>
                     </div>
-                  </td>
-                  <td className="px-4 py-3 text-ink-muted">{inv.sectionName}</td>
-                  <td className="px-4 py-3 text-ink-muted">{inv.month}</td>
-                  <td className="px-4 py-3 text-right font-mono tabular-nums text-ink">
-                    {formatPKR(inv.total)}
-                  </td>
-                  <td className="px-4 py-3 text-right font-mono tabular-nums text-ink-muted">
-                    {formatPKR(inv.paidTotal)}
-                  </td>
-                  <td className="px-4 py-3 text-right font-mono font-semibold tabular-nums text-ink">
-                    {formatPKR(inv.balance)}
-                  </td>
-                  <td className="px-4 py-3">
-                    <Badge variant={statusBadgeVariant(inv.status)}>{inv.status}</Badge>
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    <div className="inline-flex items-center gap-1.5">
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        onClick={() => setDetailInvoiceId(inv.id)}
-                      >
-                        Lines / Fine
+                  </div>
+                </TD>
+                <TD className="text-ink-muted">{inv.sectionName}</TD>
+                <TD className="tabular-nums text-ink-muted">{inv.month}</TD>
+                <TD align="right" numeric>
+                  <Money value={inv.total} />
+                </TD>
+                <TD align="right" numeric className="text-ink-muted">
+                  <Money value={inv.paidTotal} />
+                </TD>
+                <TD align="right" numeric className="font-semibold text-ink">
+                  <Money value={inv.balance} />
+                </TD>
+                <TD>
+                  <Badge variant={statusBadgeVariant(inv.status)} dot>
+                    {inv.status}
+                  </Badge>
+                </TD>
+                <TD align="right">
+                  <div className="inline-flex items-center gap-1.5">
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => setDetailInvoiceId(inv.id)}
+                    >
+                      Lines / Fine
+                    </Button>
+                    {inv.balance > 0 && (
+                      <Button size="sm" onClick={() => onCollect(inv)}>
+                        Collect
                       </Button>
-                      {inv.balance > 0 && (
-                        <Button size="sm" onClick={() => onCollect(inv)}>
-                          Collect
-                        </Button>
-                      )}
-                      <Button size="sm" variant="secondary" onClick={() => onPrint(inv)}>
-                        Print
-                      </Button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                    )}
+                    <Button size="sm" variant="secondary" onClick={() => onPrint(inv)}>
+                      <Printer className="h-3.5 w-3.5" />
+                      Print
+                    </Button>
+                  </div>
+                </TD>
+              </TR>
+            ))}
+          </TBody>
+        </TableWrapper>
       )}
 
       {detailInvoice && (
@@ -890,257 +877,356 @@ function CollectPaymentTab({
     setReverseNote('');
   }
 
-  return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-      {/* Left column: student finder */}
-      <div className="space-y-3 rounded-lg border border-border bg-surface p-4">
-        <Input
-          label="Find Student"
-          placeholder="Search name, admission no., family ID..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-        <ul className="max-h-96 divide-y divide-border overflow-y-auto rounded-md border border-border">
-          {matchingStudents.length === 0 ? (
-            <li className="p-3 text-xs text-ink-muted">No matching students.</li>
-          ) : (
-            matchingStudents.map((s) => {
-              const due = invoices
-                .filter((i) => i.studentId === s.id && i.balance > 0)
-                .reduce((sum, i) => sum + i.balance, 0);
-              const selected = s.id === selectedStudentId;
-              return (
-                <li key={s.id}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onSelectStudent(s.id);
-                      setAmountStr('');
-                      setIdempotencyKey(crypto.randomUUID());
-                    }}
-                    className={`flex w-full items-center justify-between px-3 py-2.5 text-left text-sm transition-colors ${
-                      selected
-                        ? 'bg-primary-soft font-medium text-primary'
-                        : 'hover:bg-surface-page'
-                    }`}
-                  >
-                    <div>
-                      <div className="text-ink">{s.fullName}</div>
-                      <div className="font-mono text-xs text-ink-muted">
-                        {s.admissionNo} · {s.familyId}
-                      </div>
-                    </div>
-                    {due > 0 && (
-                      <span className="font-mono text-xs font-semibold text-status-danger">
-                        {formatPKR(due)}
-                      </span>
-                    )}
-                  </button>
-                </li>
-              );
-            })
-          )}
-        </ul>
-      </div>
+  const enteredAmount = activeInvoice
+    ? Math.max(0, Math.round(Number(amountStr || activeInvoice.balance)))
+    : 0;
+  const remainingAfter = activeInvoice ? Math.max(0, activeInvoice.balance - enteredAmount) : 0;
 
-      {/* Right column: student vouchers + payment entry + ledger */}
-      <div className="space-y-6 lg:col-span-2">
+  return (
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
+      {/* Left column (3/5): student finder + payment entry + ledger */}
+      <div className="space-y-5 lg:col-span-3">
+        <Card>
+          <CardHeader
+            title="Find student"
+            description="Search by name, admission number, or family ID."
+          />
+          <CardBody className="space-y-3">
+            <Input
+              label="Search student"
+              placeholder="Search name, admission no., family ID..."
+              leadingIcon={<Search className="h-4 w-4" />}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            <ul className="max-h-72 divide-y divide-border overflow-y-auto rounded-lg border border-border">
+              {matchingStudents.length === 0 ? (
+                <li className="p-3 text-xs text-ink-muted">No matching students.</li>
+              ) : (
+                matchingStudents.map((s) => {
+                  const due = invoices
+                    .filter((i) => i.studentId === s.id && i.balance > 0)
+                    .reduce((sum, i) => sum + i.balance, 0);
+                  const selected = s.id === selectedStudentId;
+                  return (
+                    <li key={s.id}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onSelectStudent(s.id);
+                          setAmountStr('');
+                          setIdempotencyKey(crypto.randomUUID());
+                        }}
+                        className={`flex w-full items-center justify-between px-3 py-2.5 text-left text-sm transition-colors ${
+                          selected
+                            ? 'bg-primary-50 font-medium text-primary'
+                            : 'hover:bg-surface-page'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <Avatar name={s.fullName} size={28} />
+                          <div>
+                            <div className="text-ink">{s.fullName}</div>
+                            <div className="font-mono text-xs text-ink-muted">
+                              {s.admissionNo} · {s.familyId}
+                            </div>
+                          </div>
+                        </div>
+                        {due > 0 && (
+                          <span className="font-mono text-xs font-semibold tabular-nums text-status-danger">
+                            <Money value={due} />
+                          </span>
+                        )}
+                      </button>
+                    </li>
+                  );
+                })
+              )}
+            </ul>
+          </CardBody>
+        </Card>
+
         {!student ? (
           <EmptyState
             title="Select a student"
-            description="Choose a student on the left to view open vouchers and record a payment."
+            description="Choose a student above to view open vouchers and record a payment."
           />
         ) : (
           <>
             {/* Student banner */}
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface p-4">
-              <div>
-                <h2 className="text-base font-semibold text-ink">
-                  {student.fullName}{' '}
-                  <span className="font-mono text-xs font-normal text-ink-muted">
-                    ({student.admissionNo})
-                  </span>
-                </h2>
-                <p className="text-xs text-ink-muted">
-                  Guardian: {student.guardianName} · {student.guardianPhone}
-                </p>
-              </div>
-              <div className="text-right">
-                <p className="text-xs text-ink-muted">Total Outstanding</p>
-                <p
-                  className={`font-mono text-lg font-bold tabular-nums ${
-                    totalDue > 0 ? 'text-status-danger' : 'text-status-success'
-                  }`}
-                >
-                  {formatPKR(totalDue)}
-                </p>
-              </div>
-            </div>
+            <Card>
+              <CardBody className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <Avatar name={student.fullName} size={40} />
+                  <div>
+                    <h2 className="text-base font-semibold text-ink">
+                      {student.fullName}{' '}
+                      <span className="font-mono text-xs font-normal text-ink-muted">
+                        ({student.admissionNo})
+                      </span>
+                    </h2>
+                    <p className="text-xs text-ink-muted">
+                      Guardian: {student.guardianName} · {student.guardianPhone}
+                    </p>
+                  </div>
+                </div>
+                <div className="text-right">
+                  <p className="text-xs text-ink-muted">Total outstanding</p>
+                  <p
+                    className={`font-mono text-lg font-bold tabular-nums ${
+                      totalDue > 0 ? 'text-status-danger' : 'text-status-success'
+                    }`}
+                  >
+                    <Money value={totalDue} />
+                  </p>
+                </div>
+              </CardBody>
+            </Card>
 
             {/* Record payment form */}
             {activeInvoice ? (
-              <form
-                onSubmit={handleRecord}
-                className="space-y-4 rounded-lg border border-border bg-surface p-4"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-sm font-semibold text-ink">Record Payment</h3>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => onPrintVoucher(activeInvoice)}
-                  >
-                    Print Voucher ({activeInvoice.voucherNo})
-                  </Button>
-                </div>
-
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                  <div>
-                    <label
-                      htmlFor="pay-invoice"
-                      className="mb-1 block text-sm font-medium text-ink"
+              <Card>
+                <CardHeader
+                  title="Payment details"
+                  actions={
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => onPrintVoucher(activeInvoice)}
                     >
-                      Voucher
-                    </label>
-                    <select
-                      id="pay-invoice"
-                      value={activeInvoice.id}
-                      onChange={(e) => {
-                        const inv = openInvoices.find((i) => i.id === e.target.value);
-                        if (inv) selectInvoice(inv);
-                      }}
-                      className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-ink"
-                    >
-                      {openInvoices.map((inv) => (
-                        <option key={inv.id} value={inv.id}>
-                          {inv.month} · {inv.voucherNo} (Bal {formatPKR(inv.balance)})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <Input
-                    label="Amount (PKR)"
-                    type="number"
-                    min={1}
-                    max={activeInvoice.balance}
-                    placeholder={String(activeInvoice.balance)}
-                    value={amountStr || String(activeInvoice.balance)}
-                    onChange={(e) => setAmountStr(e.target.value)}
-                  />
-
-                  <div>
-                    <label htmlFor="pay-method" className="mb-1 block text-sm font-medium text-ink">
-                      Method
-                    </label>
-                    <select
-                      id="pay-method"
-                      value={method}
-                      onChange={(e) => setMethod(e.target.value as PaymentMethod)}
-                      className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-ink"
-                    >
-                      <option value="cash">Cash</option>
-                      <option value="bank">Bank Transfer / Deposit</option>
-                    </select>
-                  </div>
-                </div>
-
-                <Input
-                  label="Note (optional)"
-                  placeholder="Reference / bank slip no."
-                  value={note}
-                  onChange={(e) => setNote(e.target.value)}
+                      <Printer className="h-3.5 w-3.5" />
+                      Print voucher ({activeInvoice.voucherNo})
+                    </Button>
+                  }
                 />
+                <CardBody>
+                  <form id="collect-payment-form" onSubmit={handleRecord} className="space-y-4">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                      <Select
+                        id="pay-invoice"
+                        label="Voucher"
+                        value={activeInvoice.id}
+                        onChange={(e) => {
+                          const inv = openInvoices.find((i) => i.id === e.target.value);
+                          if (inv) selectInvoice(inv);
+                        }}
+                      >
+                        {openInvoices.map((inv) => (
+                          <option key={inv.id} value={inv.id}>
+                            {inv.month} · {inv.voucherNo} (Bal {formatPKR(inv.balance)})
+                          </option>
+                        ))}
+                      </Select>
 
-                <div className="flex justify-end">
-                  <Button type="submit" loading={recordMut.isPending}>
-                    Record Payment & Print Receipt
-                  </Button>
-                </div>
-              </form>
+                      <Input
+                        label="Amount (PKR)"
+                        type="number"
+                        min={1}
+                        max={activeInvoice.balance}
+                        placeholder={String(activeInvoice.balance)}
+                        value={amountStr || String(activeInvoice.balance)}
+                        onChange={(e) => setAmountStr(e.target.value)}
+                      />
+
+                      <Select
+                        id="pay-method"
+                        label="Method"
+                        value={method}
+                        onChange={(e) => setMethod(e.target.value as PaymentMethod)}
+                      >
+                        <option value="cash">Cash</option>
+                        <option value="bank">Bank Transfer / Deposit</option>
+                      </Select>
+                    </div>
+
+                    <Input
+                      label="Note (optional)"
+                      placeholder="Reference / bank slip no."
+                      value={note}
+                      onChange={(e) => setNote(e.target.value)}
+                    />
+                  </form>
+                </CardBody>
+              </Card>
             ) : (
-              <div className="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
-                No unpaid vouchers for this student in the selected session.
+              <div className="flex items-center gap-2 rounded-xl border border-status-success/30 bg-status-success-soft px-4 py-3 text-sm text-status-success">
+                <CheckCircle2 className="h-4 w-4 shrink-0" />
+                <span>No unpaid vouchers for this student in the selected session.</span>
               </div>
             )}
 
             {/* Payment history ledger */}
-            <div className="space-y-2">
-              <h3 className="text-sm font-semibold text-ink">Payment Ledger</h3>
+            <div className="space-y-2.5">
+              <h3 className="text-sm font-semibold text-ink">Payment ledger</h3>
               {studentPayments.length === 0 ? (
                 <p className="text-xs text-ink-muted">No payments recorded yet.</p>
               ) : (
-                <div className="overflow-x-auto rounded-lg border border-border bg-surface">
-                  <table className="min-w-full divide-y divide-border text-sm">
-                    <thead className="bg-surface-page text-left text-xs font-medium uppercase text-ink-muted">
-                      <tr>
-                        <th className="px-3 py-2.5">Receipt</th>
-                        <th className="px-3 py-2.5">Date</th>
-                        <th className="px-3 py-2.5">Type</th>
-                        <th className="px-3 py-2.5">Method</th>
-                        <th className="px-3 py-2.5 text-right">Amount</th>
-                        <th className="px-3 py-2.5">Note</th>
-                        <th className="px-3 py-2.5 text-right">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border">
-                      {studentPayments.map((p) => {
-                        const alreadyReversed = reversedIds.has(p.id);
-                        return (
-                          <tr key={p.id}>
-                            <td className="px-3 py-2.5 font-mono text-xs">{p.receiptNo}</td>
-                            <td className="px-3 py-2.5 text-xs text-ink-muted">
-                              {formatFeeDate(p.receivedAt)}
-                            </td>
-                            <td className="px-3 py-2.5">
-                              <Badge variant={p.type === 'reversal' ? 'danger' : 'success'}>
-                                {p.type}
-                              </Badge>
-                            </td>
-                            <td className="px-3 py-2.5 uppercase text-xs">{p.method}</td>
-                            <td
-                              className={`px-3 py-2.5 text-right font-mono tabular-nums font-medium ${
-                                p.amount < 0 ? 'text-status-danger' : 'text-ink'
-                              }`}
-                            >
-                              {formatPKR(p.amount)}
-                            </td>
-                            <td className="px-3 py-2.5 text-xs text-ink-muted">{p.note || '—'}</td>
-                            <td className="px-3 py-2.5 text-right">
-                              <div className="inline-flex gap-2">
-                                <button
-                                  type="button"
-                                  onClick={() => onPrintReceipt(p)}
-                                  className="text-xs font-medium text-primary hover:underline"
+                <TableWrapper>
+                  <THead>
+                    <tr>
+                      <TH>Receipt</TH>
+                      <TH>Date</TH>
+                      <TH>Type</TH>
+                      <TH>Method</TH>
+                      <TH align="right">Amount</TH>
+                      <TH>Note</TH>
+                      <TH align="right">Actions</TH>
+                    </tr>
+                  </THead>
+                  <TBody>
+                    {studentPayments.map((p) => {
+                      const alreadyReversed = reversedIds.has(p.id);
+                      return (
+                        <TR key={p.id}>
+                          <TD className="font-mono text-xs">{p.receiptNo}</TD>
+                          <TD className="text-xs tabular-nums text-ink-muted">
+                            {formatFeeDate(p.receivedAt)}
+                          </TD>
+                          <TD>
+                            <Badge variant={p.type === 'reversal' ? 'danger' : 'success'} dot>
+                              {p.type}
+                            </Badge>
+                          </TD>
+                          <TD className="text-xs uppercase text-ink-muted">{p.method}</TD>
+                          <TD
+                            align="right"
+                            numeric
+                            className={`font-medium ${
+                              p.amount < 0 ? 'text-status-danger' : 'text-ink'
+                            }`}
+                          >
+                            {p.amount < 0 ? '-' : ''}
+                            <Money value={p.amount} />
+                          </TD>
+                          <TD className="text-xs text-ink-muted">{p.note || '—'}</TD>
+                          <TD align="right">
+                            <div className="inline-flex items-center gap-2">
+                              <Button size="sm" variant="ghost" onClick={() => onPrintReceipt(p)}>
+                                <Printer className="h-3.5 w-3.5" />
+                                Receipt
+                              </Button>
+                              {p.type === 'payment' && !alreadyReversed && (
+                                <Button
+                                  size="sm"
+                                  variant="danger-outline"
+                                  onClick={() => {
+                                    setReverseTarget(p);
+                                    setReverseNote('');
+                                  }}
                                 >
-                                  Receipt
-                                </button>
-                                {p.type === 'payment' && !alreadyReversed && (
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setReverseTarget(p);
-                                      setReverseNote('');
-                                    }}
-                                    className="text-xs font-medium text-status-danger hover:underline"
-                                  >
-                                    Reverse
-                                  </button>
-                                )}
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
+                                  <RotateCcw className="h-3.5 w-3.5" />
+                                  Reverse
+                                </Button>
+                              )}
+                            </div>
+                          </TD>
+                        </TR>
+                      );
+                    })}
+                  </TBody>
+                </TableWrapper>
               )}
             </div>
           </>
         )}
       </div>
+
+      {/* Right column (2/5): sticky Payment Summary */}
+      <div className="lg:col-span-2">
+        <div className="lg:sticky lg:top-24">
+          <Card variant="tinted">
+            <CardHeader
+              title="Payment summary"
+              description="Review the voucher balance before recording."
+            />
+            <CardBody className="space-y-4">
+              {!student ? (
+                <p className="text-sm text-ink-muted">
+                  Select a student on the left to preview payment details.
+                </p>
+              ) : !activeInvoice ? (
+                <div className="space-y-2 text-sm">
+                  <div className="flex justify-between">
+                    <span className="text-ink-muted">Student</span>
+                    <span className="font-medium text-ink">{student.fullName}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-ink-muted">Status</span>
+                    <Badge variant="success" dot>
+                      All settled
+                    </Badge>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <dl className="space-y-2.5 text-sm">
+                    <div className="flex justify-between gap-2">
+                      <dt className="text-ink-muted">Student</dt>
+                      <dd className="font-medium text-ink">{student.fullName}</dd>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <dt className="text-ink-muted">Voucher</dt>
+                      <dd className="font-mono text-xs text-ink">
+                        {activeInvoice.voucherNo} ({activeInvoice.month})
+                      </dd>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <dt className="text-ink-muted">Voucher balance</dt>
+                      <dd className="font-medium tabular-nums text-ink">
+                        <Money value={activeInvoice.balance} />
+                      </dd>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <dt className="text-ink-muted">Method</dt>
+                      <dd className="capitalize text-ink">
+                        {method === 'bank' ? 'Bank transfer' : 'Cash'}
+                      </dd>
+                    </div>
+                    <div className="border-t border-border pt-2.5 flex justify-between gap-2">
+                      <dt className="font-medium text-ink">Collecting now</dt>
+                      <dd className="text-lg font-bold tabular-nums text-primary">
+                        <Money value={enteredAmount} />
+                      </dd>
+                    </div>
+                    <div className="flex justify-between gap-2 text-xs">
+                      <dt className="text-ink-muted">Remaining after payment</dt>
+                      <dd className="tabular-nums text-ink-muted">
+                        <Money value={remainingAfter} />
+                      </dd>
+                    </div>
+                  </dl>
+
+                  <Button
+                    type="submit"
+                    form="collect-payment-form"
+                    className="w-full"
+                    loading={recordMut.isPending}
+                  >
+                    <CreditCard className="h-4 w-4" />
+                    Record payment & print receipt
+                  </Button>
+                </>
+              )}
+            </CardBody>
+          </Card>
+        </div>
+      </div>
+
+      {/* Mobile sticky collect bar */}
+      {student && activeInvoice && (
+        <div className="fixed inset-x-0 bottom-0 z-20 flex items-center justify-between gap-3 border-t border-border bg-surface/95 px-4 py-3 backdrop-blur-sm lg:hidden">
+          <div>
+            <p className="text-xs text-ink-muted">Collecting ({activeInvoice.voucherNo})</p>
+            <p className="font-mono text-base font-bold tabular-nums text-primary">
+              <Money value={enteredAmount} />
+            </p>
+          </div>
+          <Button type="submit" form="collect-payment-form" loading={recordMut.isPending}>
+            Record & print
+          </Button>
+        </div>
+      )}
 
       {/* Reverse Payment Modal */}
       {reverseTarget && (
@@ -1199,59 +1285,57 @@ function StructuresTab({
   const [editingClass, setEditingClass] = useState<SchoolClass | null>(null);
   const structureMap = useMemo(() => new Map(structures.map((s) => [s.classId, s])), [structures]);
 
-  if (isLoading) return <SkeletonRows rows={6} />;
+  if (isLoading) return <TableSkeleton rows={6} />;
 
   return (
     <div className="space-y-4">
       <p className="text-sm text-ink-muted">
         Set monthly tuition and extra charges per class for session <strong>{sessionId}</strong>.
-        Additional fee types can be configured in <strong>Settings → Fee Types</strong>.
+        Additional fee types can be configured in <strong>Settings → Fee types</strong>.
       </p>
 
-      <div className="overflow-x-auto rounded-lg border border-border bg-surface">
-        <table className="min-w-full divide-y divide-border text-sm">
-          <thead className="bg-surface-page text-left text-xs font-medium uppercase text-ink-muted">
-            <tr>
-              <th className="px-4 py-3">Class</th>
-              <th className="px-4 py-3 text-right">Monthly Tuition</th>
-              <th className="px-4 py-3">Extra Fee Items</th>
-              <th className="px-4 py-3 text-right">Action</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {classes.map((cls) => {
-              const st = structureMap.get(cls.id);
-              return (
-                <tr key={cls.id} className="hover:bg-surface-page/50">
-                  <td className="px-4 py-3 font-medium text-ink">{cls.name}</td>
-                  <td className="px-4 py-3 text-right font-mono tabular-nums text-ink">
-                    {st ? (
-                      formatPKR(st.tuitionMonthly)
-                    ) : (
-                      <span className="text-ink-muted">Not set</span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3 text-xs text-ink-muted">
-                    {st && st.items.length > 0
-                      ? st.items
-                          .map(
-                            (it) =>
-                              `${it.name} (${formatPKR(it.amount)}${it.billMonth ? ` · ${it.billMonth}` : ` · ${it.frequency}`})`,
-                          )
-                          .join(', ')
-                      : 'None'}
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    <Button size="sm" variant="secondary" onClick={() => setEditingClass(cls)}>
-                      {st ? 'Edit' : 'Configure'}
-                    </Button>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+      <TableWrapper>
+        <THead>
+          <tr>
+            <TH>Class</TH>
+            <TH align="right">Monthly tuition</TH>
+            <TH>Extra fee items</TH>
+            <TH align="right">Action</TH>
+          </tr>
+        </THead>
+        <TBody>
+          {classes.map((cls) => {
+            const st = structureMap.get(cls.id);
+            return (
+              <TR key={cls.id}>
+                <TD className="font-medium text-ink">{cls.name}</TD>
+                <TD align="right" numeric className="text-ink">
+                  {st ? (
+                    <Money value={st.tuitionMonthly} />
+                  ) : (
+                    <span className="text-ink-muted">Not set</span>
+                  )}
+                </TD>
+                <TD className="text-xs text-ink-muted">
+                  {st && st.items.length > 0
+                    ? st.items
+                        .map(
+                          (it) =>
+                            `${it.name} (${formatPKR(it.amount)}${it.billMonth ? ` · ${it.billMonth}` : ` · ${it.frequency}`})`,
+                        )
+                        .join(', ')
+                    : 'None'}
+                </TD>
+                <TD align="right">
+                  <Button size="sm" variant="secondary" onClick={() => setEditingClass(cls)}>
+                    {st ? 'Edit' : 'Configure'}
+                  </Button>
+                </TD>
+              </TR>
+            );
+          })}
+        </TBody>
+      </TableWrapper>
 
       {editingClass && (
         <StructureModal
@@ -1450,7 +1534,7 @@ function DiscountsTab({
       );
   }, [students, search]);
 
-  if (isLoading) return <SkeletonRows rows={6} />;
+  if (isLoading) return <TableSkeleton rows={6} />;
 
   return (
     <div className="space-y-4">
@@ -1463,57 +1547,61 @@ function DiscountsTab({
           <Input
             label="Search student / family ID"
             placeholder="Name, admission no., fam-..."
+            leadingIcon={<Search className="h-4 w-4" />}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
       </div>
 
-      <div className="overflow-x-auto rounded-lg border border-border bg-surface">
-        <table className="min-w-full divide-y divide-border text-sm">
-          <thead className="bg-surface-page text-left text-xs font-medium uppercase text-ink-muted">
-            <tr>
-              <th className="px-4 py-3">Student</th>
-              <th className="px-4 py-3">Family ID</th>
-              <th className="px-4 py-3">Active Discounts</th>
-              <th className="px-4 py-3 text-right">Action</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {filtered.map((st) => {
-              const discounts = profileMap.get(st.id)?.discounts ?? [];
-              return (
-                <tr key={st.id} className="hover:bg-surface-page/50">
-                  <td className="px-4 py-3">
-                    <div className="font-medium text-ink">{st.fullName}</div>
-                    <div className="font-mono text-xs text-ink-muted">{st.admissionNo}</div>
-                  </td>
-                  <td className="px-4 py-3 font-mono text-xs text-ink-muted">{st.familyId}</td>
-                  <td className="px-4 py-3 text-xs">
-                    {discounts.length === 0 ? (
-                      <span className="text-ink-muted">None</span>
-                    ) : (
-                      <div className="flex flex-wrap gap-1.5">
-                        {discounts.map((d) => (
-                          <Badge key={d.id} variant="info">
-                            {d.reason}: {d.mode === 'percent' ? `${d.value}%` : formatPKR(d.value)}{' '}
-                            ({d.appliesTo})
-                          </Badge>
-                        ))}
-                      </div>
-                    )}
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    <Button size="sm" variant="secondary" onClick={() => setEditingStudent(st)}>
-                      Edit Discounts
-                    </Button>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+      <TableWrapper>
+        <THead>
+          <tr>
+            <TH>Student</TH>
+            <TH>Family ID</TH>
+            <TH>Active discounts</TH>
+            <TH align="right">Action</TH>
+          </tr>
+        </THead>
+        <TBody>
+          {filtered.map((st) => {
+            const discounts = profileMap.get(st.id)?.discounts ?? [];
+            return (
+              <TR key={st.id}>
+                <TD>
+                  <div className="flex items-center gap-2.5">
+                    <Avatar name={st.fullName} size={28} />
+                    <div>
+                      <div className="font-medium text-ink">{st.fullName}</div>
+                      <div className="font-mono text-xs text-ink-muted">{st.admissionNo}</div>
+                    </div>
+                  </div>
+                </TD>
+                <TD className="font-mono text-xs text-ink-muted">{st.familyId}</TD>
+                <TD className="text-xs">
+                  {discounts.length === 0 ? (
+                    <span className="text-ink-muted">None</span>
+                  ) : (
+                    <div className="flex flex-wrap gap-1.5">
+                      {discounts.map((d) => (
+                        <Badge key={d.id} variant="info">
+                          {d.reason}: {d.mode === 'percent' ? `${d.value}%` : formatPKR(d.value)} (
+                          {d.appliesTo})
+                        </Badge>
+                      ))}
+                    </div>
+                  )}
+                </TD>
+                <TD align="right">
+                  <Button size="sm" variant="secondary" onClick={() => setEditingStudent(st)}>
+                    Edit discounts
+                  </Button>
+                </TD>
+              </TR>
+            );
+          })}
+        </TBody>
+      </TableWrapper>
 
       {editingStudent && (
         <DiscountModal
@@ -1767,57 +1855,68 @@ function ReportsTab({
     URL.revokeObjectURL(url);
   }
 
+  const collectionPct =
+    summary.totalBilled > 0
+      ? Math.min(100, Math.round((summary.ledgerNetSum / summary.totalBilled) * 100))
+      : 0;
+
   return (
     <div className="space-y-6">
       {/* KPI cards */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
-        <div className="rounded-lg border border-border bg-surface p-4">
-          <p className="text-xs text-ink-muted">Total Billed</p>
-          <p className="mt-1 font-mono text-xl font-bold tabular-nums text-ink">
-            {formatPKR(summary.totalBilled)}
-          </p>
-        </div>
-        <div className="rounded-lg border border-border bg-surface p-4">
-          <p className="text-xs text-ink-muted">Collected (Cash / Bank)</p>
-          <p className="mt-1 font-mono text-xl font-bold tabular-nums text-status-success">
-            {formatPKR(summary.ledgerNetSum)}
-          </p>
-          <p className="mt-1 text-[11px] text-ink-muted">
-            Cash {formatPKR(summary.cashSum)} · Bank {formatPKR(summary.bankSum)}
-          </p>
-        </div>
-        <div className="rounded-lg border border-border bg-surface p-4">
-          <p className="text-xs text-ink-muted">Outstanding Balance</p>
-          <p className="mt-1 font-mono text-xl font-bold tabular-nums text-status-danger">
-            {formatPKR(summary.totalOutstanding)}
-          </p>
-          <p className="mt-1 text-[11px] text-ink-muted">
-            {defaulters.length} unpaid/partial voucher(s)
-          </p>
-        </div>
-        <div className="rounded-lg border border-border bg-surface p-4">
-          <p className="text-xs text-ink-muted">Ledger Reconciliation</p>
-          <div className="mt-2">
-            <Badge variant={summary.ledgerMatches ? 'success' : 'danger'}>
-              {summary.ledgerMatches ? 'Reconciled (0 drift)' : 'Drift Detected'}
-            </Badge>
-          </div>
-          <p className="mt-1 text-[11px] text-ink-muted">
-            Invoices {formatPKR(summary.invoicePaidSum)} vs Ledger {formatPKR(summary.ledgerNetSum)}
-          </p>
-        </div>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard
+          label="Total billed"
+          value={<Money value={summary.totalBilled} />}
+          icon={<Receipt className="h-5 w-5" />}
+          tone="brand"
+        />
+        <StatCard
+          label="Collected (Cash / Bank)"
+          value={<Money value={summary.ledgerNetSum} />}
+          subtitle={`Cash ${formatPKR(summary.cashSum)} · Bank ${formatPKR(summary.bankSum)}`}
+          icon={<CreditCard className="h-5 w-5" />}
+          tone="success"
+          progress={collectionPct}
+          progressTone="success"
+        />
+        <StatCard
+          label="Outstanding balance"
+          value={<Money value={summary.totalOutstanding} />}
+          subtitle={`${defaulters.length} unpaid/partial voucher(s)`}
+          icon={<AlertTriangle className="h-5 w-5" />}
+          tone={summary.totalOutstanding > 0 ? 'danger' : 'success'}
+        />
+        <Card>
+          <CardBody className="flex h-full flex-col justify-between space-y-2">
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-medium text-ink-muted">Ledger reconciliation</p>
+              <Badge variant={summary.ledgerMatches ? 'success' : 'danger'} dot>
+                {summary.ledgerMatches ? 'Reconciled (0 drift)' : 'Drift detected'}
+              </Badge>
+            </div>
+            <p className="text-xs text-ink-muted tabular-nums">
+              Invoices <Money value={summary.invoicePaidSum} /> vs Ledger{' '}
+              <Money value={summary.ledgerNetSum} />
+            </p>
+            <ProgressBar
+              value={collectionPct}
+              tone={summary.ledgerMatches ? 'success' : 'danger'}
+            />
+          </CardBody>
+        </Card>
       </div>
 
       {/* Defaulters list */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-semibold text-ink">Outstanding Vouchers (Defaulters)</h2>
+          <h2 className="text-base font-semibold text-ink">Outstanding vouchers (Defaulters)</h2>
           <Button
             size="sm"
             variant="secondary"
             disabled={defaulters.length === 0}
             onClick={exportDefaultersCsv}
           >
+            <Download className="h-4 w-4" />
             Export CSV
           </Button>
         </div>
@@ -1828,51 +1927,55 @@ function ReportsTab({
             description="All generated vouchers in this session are paid."
           />
         ) : (
-          <div className="overflow-x-auto rounded-lg border border-border bg-surface">
-            <table className="min-w-full divide-y divide-border text-sm">
-              <thead className="bg-surface-page text-left text-xs font-medium uppercase text-ink-muted">
-                <tr>
-                  <th className="px-4 py-3">Student</th>
-                  <th className="px-4 py-3">Section</th>
-                  <th className="px-4 py-3">Month / Voucher</th>
-                  <th className="px-4 py-3">Due Date</th>
-                  <th className="px-4 py-3 text-right">Balance</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {defaulters.map((inv) => (
-                  <tr key={inv.id}>
-                    <td className="px-4 py-3">
-                      <div className="font-medium text-ink">{inv.studentName}</div>
-                      <div className="font-mono text-xs text-ink-muted">
-                        {inv.admissionNo || inv.studentId}
+          <TableWrapper>
+            <THead>
+              <tr>
+                <TH>Student</TH>
+                <TH>Section</TH>
+                <TH>Month / Voucher</TH>
+                <TH>Due date</TH>
+                <TH align="right">Balance</TH>
+                <TH align="right">Actions</TH>
+              </tr>
+            </THead>
+            <TBody>
+              {defaulters.map((inv) => (
+                <TR key={inv.id}>
+                  <TD>
+                    <div className="flex items-center gap-2.5">
+                      <Avatar name={inv.studentName} size={28} />
+                      <div>
+                        <div className="font-medium text-ink">{inv.studentName}</div>
+                        <div className="font-mono text-xs text-ink-muted">
+                          {inv.admissionNo || inv.studentId}
+                        </div>
                       </div>
-                    </td>
-                    <td className="px-4 py-3 text-ink-muted">{inv.sectionName}</td>
-                    <td className="px-4 py-3 text-xs">
-                      <span className="font-medium text-ink">{inv.month}</span>{' '}
-                      <span className="font-mono text-ink-muted">({inv.voucherNo})</span>
-                    </td>
-                    <td className="px-4 py-3 text-xs text-ink-muted">{inv.dueDate}</td>
-                    <td className="px-4 py-3 text-right font-mono font-semibold tabular-nums text-status-danger">
-                      {formatPKR(inv.balance)}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <div className="inline-flex gap-1.5">
-                        <Button size="sm" onClick={() => onCollect(inv)}>
-                          Collect
-                        </Button>
-                        <Button size="sm" variant="secondary" onClick={() => onPrintVoucher(inv)}>
-                          Print
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                    </div>
+                  </TD>
+                  <TD className="text-ink-muted">{inv.sectionName}</TD>
+                  <TD className="text-xs">
+                    <span className="font-medium text-ink tabular-nums">{inv.month}</span>{' '}
+                    <span className="font-mono text-ink-muted">({inv.voucherNo})</span>
+                  </TD>
+                  <TD className="text-xs tabular-nums text-ink-muted">{inv.dueDate}</TD>
+                  <TD align="right" numeric className="font-semibold text-status-danger">
+                    <Money value={inv.balance} />
+                  </TD>
+                  <TD align="right">
+                    <div className="inline-flex gap-1.5">
+                      <Button size="sm" onClick={() => onCollect(inv)}>
+                        Collect
+                      </Button>
+                      <Button size="sm" variant="secondary" onClick={() => onPrintVoucher(inv)}>
+                        <Printer className="h-3.5 w-3.5" />
+                        Print
+                      </Button>
+                    </div>
+                  </TD>
+                </TR>
+              ))}
+            </TBody>
+          </TableWrapper>
         )}
       </div>
     </div>

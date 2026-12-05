@@ -1,18 +1,15 @@
-/**
- * Admin Attendance Page
- * Allows admin to:
- * - Pick a session, section, and date to view the submitted attendance sheet
- * - Open a "Correct" modal to adjust individual student statuses with a reason
- */
 import { useMemo, useState } from 'react';
+import { Pencil } from 'lucide-react';
 import { useClasses, useSections, useSessions } from '../setup/useSetupQueries';
 import { useAttendanceSheet, useCorrectAttendance, useSectionRoster } from './useAttendanceQueries';
-import { SkeletonRows } from '../../components/ui/Skeleton';
-import { EmptyState, ErrorState } from '../../components/ui/States';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
-import { Input } from '../../components/ui/Input';
+import { Avatar, Card, CardBody, PageHeader } from '../../components/ui/Card';
+import { TD, TH, THead, TR, TBody, TableWrapper } from '../../components/ui/DataTable';
+import { Select, Textarea } from '../../components/ui/FormControls';
 import { Modal } from '../../components/ui/Modal';
+import { SkeletonRows } from '../../components/ui/Skeleton';
+import { EmptyState, ErrorState } from '../../components/ui/States';
 import type { AttendanceStatus } from '@shared/types';
 
 const STATUS_LABELS: Record<AttendanceStatus, string> = {
@@ -22,11 +19,18 @@ const STATUS_LABELS: Record<AttendanceStatus, string> = {
   LV: 'Leave',
 };
 
-const STATUS_STYLES: Record<AttendanceStatus, string> = {
-  P: 'bg-green-600 text-white',
-  A: 'bg-red-600 text-white',
-  L: 'bg-yellow-500 text-white',
-  LV: 'bg-blue-500 text-white',
+const STATUS_BADGE: Record<AttendanceStatus, 'success' | 'danger' | 'warning' | 'info'> = {
+  P: 'success',
+  A: 'danger',
+  L: 'warning',
+  LV: 'info',
+};
+
+const STATUS_ACTIVE: Record<AttendanceStatus, string> = {
+  P: 'border-status-success bg-status-success text-white',
+  A: 'border-status-danger bg-status-danger text-white',
+  L: 'border-status-warning bg-status-warning text-white',
+  LV: 'border-status-info bg-status-info text-white',
 };
 
 function todayISO() {
@@ -55,7 +59,6 @@ export function AdminAttendancePage() {
   const roster = useMemo(() => rosterQuery.data ?? [], [rosterQuery.data]);
   const sheet = sheetQuery.data;
 
-  // Correct modal state
   const [correctOpen, setCorrectOpen] = useState(false);
   const [changes, setChanges] = useState<Record<string, AttendanceStatus>>({});
   const [reason, setReason] = useState('');
@@ -102,38 +105,33 @@ export function AdminAttendancePage() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div>
-        <h1 className="text-xl font-semibold text-ink">Attendance</h1>
-        <p className="mt-1 text-sm text-ink-muted">View and correct class attendance sheets.</p>
-      </div>
+      <PageHeader
+        title="Attendance"
+        description="View submitted class attendance sheets and apply audited corrections."
+      />
 
-      {/* Filters */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div>
-          <label className="mb-1 block text-xs font-medium text-ink-muted">Session</label>
-          <select
+      {/* Filter bar */}
+      <Card variant="flat">
+        <CardBody className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <Select
+            label="Session"
             value={selectedSessionId || effectiveSessionId}
             onChange={(e) => {
               setSelectedSessionId(e.target.value);
               setSelectedSectionId('');
             }}
-            className="w-full rounded border border-border bg-surface px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary"
           >
             {sessions.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name} {s.isCurrent ? '(current)' : ''}
               </option>
             ))}
-          </select>
-        </div>
+          </Select>
 
-        <div>
-          <label className="mb-1 block text-xs font-medium text-ink-muted">Section</label>
-          <select
+          <Select
+            label="Section"
             value={selectedSectionId}
             onChange={(e) => setSelectedSectionId(e.target.value)}
-            className="w-full rounded border border-border bg-surface px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary"
           >
             <option value="">— Select section —</option>
             {sections.map((sec) => {
@@ -144,21 +142,26 @@ export function AdminAttendancePage() {
                 </option>
               );
             })}
-          </select>
-        </div>
+          </Select>
 
-        <div>
-          <label className="mb-1 block text-xs font-medium text-ink-muted">Date</label>
-          <input
-            type="date"
-            value={selectedDate}
-            onChange={(e) => setSelectedDate(e.target.value)}
-            className="w-full rounded border border-border bg-surface px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary"
-          />
-        </div>
-      </div>
+          <div>
+            <label
+              htmlFor="admin-att-date"
+              className="mb-1.5 block text-small font-semibold text-ink"
+            >
+              Date
+            </label>
+            <input
+              id="admin-att-date"
+              type="date"
+              value={selectedDate}
+              onChange={(e) => setSelectedDate(e.target.value)}
+              className="h-10 w-full rounded-md border border-border-strong bg-white px-3 text-body text-ink shadow-xs focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-100"
+            />
+          </div>
+        </CardBody>
+      </Card>
 
-      {/* No section selected */}
       {!selectedSectionId && (
         <EmptyState
           title="Select a section and date"
@@ -166,12 +169,10 @@ export function AdminAttendancePage() {
         />
       )}
 
-      {/* Loading */}
       {selectedSectionId && (sheetQuery.isLoading || rosterQuery.isLoading) && (
         <SkeletonRows rows={8} />
       )}
 
-      {/* Error */}
       {selectedSectionId && (sheetQuery.isError || rosterQuery.isError) && (
         <ErrorState
           message="Could not load attendance sheet."
@@ -187,7 +188,6 @@ export function AdminAttendancePage() {
         />
       )}
 
-      {/* Sheet not yet submitted */}
       {selectedSectionId && !sheetQuery.isLoading && !sheet && (
         <EmptyState
           title="No attendance submitted"
@@ -195,81 +195,103 @@ export function AdminAttendancePage() {
         />
       )}
 
-      {/* Sheet loaded */}
       {selectedSectionId && sheet && (
         <div className="space-y-4">
-          {/* Summary card */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface px-4 py-3">
-            <div className="flex flex-wrap gap-3">
-              {(['P', 'A', 'L', 'LV'] as AttendanceStatus[]).map((s) => (
-                <div key={s} className="flex items-center gap-1.5">
-                  <span
-                    className={`inline-flex h-5 min-w-5 items-center justify-center rounded px-1 text-xs font-bold ${STATUS_STYLES[s]}`}
-                  >
-                    {s}
-                  </span>
-                  <span className="text-sm font-medium text-ink">{sheet.counts[s]}</span>
-                </div>
-              ))}
-              <span className="text-sm text-ink-muted">/ {roster.length} students</span>
-              {sheet.corrected && <Badge variant="warning">Corrected</Badge>}
-            </div>
+          <Card variant="flat">
+            <CardBody className="flex flex-wrap items-center justify-between gap-3 py-3">
+              <div className="flex flex-wrap items-center gap-2">
+                {(['P', 'A', 'L', 'LV'] as AttendanceStatus[]).map((s) => (
+                  <Badge key={s} variant={STATUS_BADGE[s]}>
+                    <span className="font-bold">{s}</span>
+                    <span className="tabular-nums">{sheet.counts[s]}</span>
+                    <span className="hidden sm:inline">{STATUS_LABELS[s]}</span>
+                  </Badge>
+                ))}
+                <span className="text-small tabular-nums text-ink-muted">
+                  / {roster.length} students
+                </span>
+                {sheet.corrected && <Badge variant="warning">Corrected</Badge>}
+              </div>
 
-            <Button size="sm" variant="secondary" onClick={openCorrect}>
-              Correct Attendance
-            </Button>
-          </div>
+              <Button size="sm" variant="secondary" onClick={openCorrect}>
+                <Pencil size={15} aria-hidden="true" />
+                Correct attendance
+              </Button>
+            </CardBody>
+          </Card>
 
           {sheet.corrected && sheet.correctionReason && (
-            <div className="rounded border border-yellow-200 bg-yellow-50 px-3 py-2 text-xs text-yellow-800">
-              <span className="font-semibold">Correction note:</span> {sheet.correctionReason}
+            <div className="rounded-lg border border-status-warning-line bg-status-warning-soft px-4 py-2.5 text-small text-status-warning">
+              <strong>Correction note:</strong> {sheet.correctionReason}
             </div>
           )}
 
-          {/* Roster table */}
-          <div className="overflow-x-auto rounded-lg border border-border bg-surface">
-            <table className="min-w-full divide-y divide-border text-sm">
-              <thead className="bg-surface-page text-left text-xs font-medium uppercase text-ink-muted">
-                <tr>
-                  <th className="px-4 py-3">#</th>
-                  <th className="px-4 py-3">Student</th>
-                  <th className="px-4 py-3">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {roster.map((enrollment, idx) => {
-                  const status: AttendanceStatus =
-                    (sheet.records[enrollment.studentId] as AttendanceStatus) ?? 'P';
-                  return (
-                    <tr key={enrollment.studentId} className="hover:bg-surface-page/50">
-                      <td className="px-4 py-3 text-xs text-ink-muted">
-                        {enrollment.rollNo ?? idx + 1}
-                      </td>
-                      <td className="px-4 py-3 font-medium text-ink">{enrollment.studentName}</td>
-                      <td className="px-4 py-3">
-                        <span
-                          className={`inline-flex items-center rounded px-2 py-0.5 text-xs font-bold ${STATUS_STYLES[status]}`}
-                        >
-                          {status} — {STATUS_LABELS[status]}
-                        </span>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <TableWrapper>
+            <THead>
+              <tr>
+                <TH className="w-16">#</TH>
+                <TH>Student</TH>
+                <TH>Status</TH>
+              </tr>
+            </THead>
+            <TBody>
+              {roster.map((enrollment, idx) => {
+                const status: AttendanceStatus =
+                  (sheet.records[enrollment.studentId] as AttendanceStatus) ?? 'P';
+                return (
+                  <TR key={enrollment.studentId}>
+                    <TD numeric className="text-small text-ink-muted">
+                      {enrollment.rollNo ?? idx + 1}
+                    </TD>
+                    <TD>
+                      <div className="flex items-center gap-3">
+                        <Avatar name={enrollment.studentName} size={32} />
+                        <span className="font-semibold text-ink">{enrollment.studentName}</span>
+                      </div>
+                    </TD>
+                    <TD>
+                      <Badge variant={STATUS_BADGE[status]} dot>
+                        {status} — {STATUS_LABELS[status]}
+                      </Badge>
+                    </TD>
+                  </TR>
+                );
+              })}
+            </TBody>
+          </TableWrapper>
         </div>
       )}
 
-      {/* Correct modal */}
-      <Modal open={correctOpen} title="Correct Attendance" onClose={() => setCorrectOpen(false)}>
+      <Modal
+        open={correctOpen}
+        title="Correct attendance"
+        size="lg"
+        onClose={() => setCorrectOpen(false)}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setCorrectOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              disabled={
+                Object.keys(changes).length === 0 ||
+                reason.trim().length < 5 ||
+                correctMut.isPending
+              }
+              loading={correctMut.isPending}
+              onClick={handleCorrect}
+            >
+              Save {Object.keys(changes).length} correction(s)
+            </Button>
+          </>
+        }
+      >
         <div className="space-y-4">
-          <p className="text-sm text-ink-muted">
+          <p className="text-small text-ink-muted">
             Adjust individual student statuses below. Only changed students will be updated.
           </p>
 
-          <div className="max-h-96 overflow-y-auto space-y-2 rounded-lg border border-border p-2">
+          <div className="scroll-thin max-h-96 space-y-2 overflow-y-auto rounded-lg border border-border bg-surface-sunken/40 p-2.5">
             {roster.map((enrollment, idx) => {
               const original: AttendanceStatus =
                 (sheet?.records[enrollment.studentId] as AttendanceStatus) ?? 'P';
@@ -281,22 +303,28 @@ export function AdminAttendancePage() {
               return (
                 <div
                   key={enrollment.studentId}
-                  className={`flex items-center gap-3 rounded-md px-3 py-2 ${isChanged ? 'bg-yellow-50' : ''}`}
+                  className={`flex flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-2 ${
+                    isChanged
+                      ? 'border-status-warning-line bg-status-warning-soft/50'
+                      : 'border-border bg-white'
+                  }`}
                 >
-                  <span className="w-6 text-center text-xs text-ink-muted">
-                    {enrollment.rollNo ?? idx + 1}
-                  </span>
-                  <span className="flex-1 text-sm font-medium text-ink">
-                    {enrollment.studentName}
-                  </span>
+                  <div className="flex items-center gap-2.5">
+                    <span className="w-6 text-center text-caption tabular-nums text-ink-muted">
+                      {enrollment.rollNo ?? idx + 1}
+                    </span>
+                    <span className="text-body font-semibold text-ink">
+                      {enrollment.studentName}
+                    </span>
+                  </div>
                   <div className="flex gap-1">
                     {(['P', 'A', 'L', 'LV'] as AttendanceStatus[]).map((s) => (
                       <button
                         key={s}
                         type="button"
+                        aria-pressed={current === s}
                         onClick={() => {
                           if (s === original) {
-                            // revert — remove from changes
                             const next = { ...changes };
                             delete next[enrollment.studentId];
                             setChanges(next);
@@ -304,10 +332,10 @@ export function AdminAttendancePage() {
                             setChanges((prev) => ({ ...prev, [enrollment.studentId]: s }));
                           }
                         }}
-                        className={`min-w-[2.75rem] rounded px-2 py-1 text-xs font-bold transition-colors ${
+                        className={`h-9 min-w-[2.5rem] rounded-md border px-2 text-caption font-bold transition-colors ${
                           current === s
-                            ? STATUS_STYLES[s]
-                            : 'border border-border bg-surface-page text-ink-muted hover:bg-border/40'
+                            ? STATUS_ACTIVE[s]
+                            : 'border-border-strong bg-white text-ink-muted hover:bg-surface-sunken'
                         }`}
                       >
                         {s}
@@ -319,33 +347,13 @@ export function AdminAttendancePage() {
             })}
           </div>
 
-          <div>
-            <label className="mb-1 block text-xs font-medium text-ink-muted">
-              Reason for correction <span className="text-status-danger">*</span>
-            </label>
-            <Input
-              label=""
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              placeholder="e.g. Teacher reported wrong status for Ayesha Khan"
-            />
-          </div>
-
-          <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => setCorrectOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              disabled={
-                Object.keys(changes).length === 0 ||
-                reason.trim().length < 5 ||
-                correctMut.isPending
-              }
-              onClick={handleCorrect}
-            >
-              {correctMut.isPending ? 'Saving…' : `Save ${Object.keys(changes).length} change(s)`}
-            </Button>
-          </div>
+          <Textarea
+            label="Reason for correction"
+            required
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            placeholder="e.g. Teacher reported wrong status for Ayesha Khan"
+          />
         </div>
       </Modal>
     </div>
