@@ -217,6 +217,70 @@ export function PrintFeeVoucherModal({
   );
 }
 
+export function PrintBulkVouchersModal({
+  items,
+  school,
+  onClose,
+}: {
+  items: Array<{ invoice: Invoice; previousDues: number }>;
+  school: SchoolSettings;
+  onClose: () => void;
+}) {
+  const logoUrl = useSchoolLogoUrl(school.logoKey);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-4">
+      <div
+        id="fee-print-area"
+        className="w-full max-w-4xl rounded-lg border border-border bg-white p-6 shadow-xl"
+      >
+        <div className="no-print mb-4 flex items-center justify-between border-b border-border pb-3">
+          <div>
+            <h2 className="text-base font-semibold text-ink">
+              Bulk Print Vouchers ({items.length})
+            </h2>
+            <p className="text-xs text-ink-muted">
+              Each student voucher prints on its own page (Office + Parent copy).
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <Button variant="secondary" size="sm" onClick={onClose}>
+              Close
+            </Button>
+            <Button size="sm" onClick={triggerPrint} disabled={items.length === 0}>
+              Print All ({items.length})
+            </Button>
+          </div>
+        </div>
+
+        <div className="space-y-8 print:space-y-0">
+          {items.map(({ invoice, previousDues }) => (
+            <div
+              key={invoice.id}
+              className="grid grid-cols-1 gap-6 border-b border-dashed border-slate-300 pb-6 last:border-b-0 last:pb-0 md:grid-cols-2 print:grid-cols-2 print:gap-4 print:border-b-0 print:pb-0 print:break-after-page last:print:break-after-auto"
+            >
+              <VoucherCopy
+                copyLabel="School Office Copy"
+                invoice={invoice}
+                previousDues={previousDues}
+                school={school}
+                logoUrl={logoUrl}
+              />
+              <VoucherCopy
+                copyLabel="Parent / Student Copy"
+                invoice={invoice}
+                previousDues={previousDues}
+                school={school}
+                logoUrl={logoUrl}
+              />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function PrintPaymentReceiptModal({
   payment,
   invoice,

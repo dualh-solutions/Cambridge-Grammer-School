@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { collection, getDocs, limit, orderBy, query } from 'firebase/firestore';
 import { useQuery } from '@tanstack/react-query';
 import { db } from '../../lib/firebase';
@@ -6,7 +6,7 @@ import type { AuditLogEntry } from '@shared/types';
 import { Search } from 'lucide-react';
 import { Badge } from '../../components/ui/Badge';
 import { Card, CardBody, PageHeader } from '../../components/ui/Card';
-import { TableWrapper, TBody, TD, TH, THead, TR } from '../../components/ui/DataTable';
+import { Pagination, TableWrapper, TBody, TD, TH, THead, TR } from '../../components/ui/DataTable';
 import { Select } from '../../components/ui/FormControls';
 import { Input } from '../../components/ui/Input';
 import { TableSkeleton } from '../../components/ui/Skeleton';
@@ -24,6 +24,8 @@ function formatAuditTime(val: unknown): string {
 export function AuditLogPage() {
   const [actionFilter, setActionFilter] = useState('all');
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 25;
 
   const logsQuery = useQuery({
     queryKey: ['auditLogs', 'recent'],
@@ -58,6 +60,15 @@ export function AuditLogPage() {
       return true;
     });
   }, [logs, actionFilter, search]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [actionFilter, search]);
+
+  const paged = useMemo(
+    () => filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
+    [filtered, page],
+  );
 
   if (logsQuery.isLoading) return <TableSkeleton rows={8} />;
 
@@ -116,7 +127,7 @@ export function AuditLogPage() {
             </tr>
           </THead>
           <TBody>
-            {filtered.map((l) => (
+            {paged.map((l) => (
               <TR key={l.id}>
                 <TD className="whitespace-nowrap text-xs tabular-nums text-ink-muted">
                   {formatAuditTime(l.at)}
@@ -131,6 +142,8 @@ export function AuditLogPage() {
           </TBody>
         </TableWrapper>
       )}
+
+      <Pagination page={page} pageSize={PAGE_SIZE} total={filtered.length} onPageChange={setPage} />
     </div>
   );
 }

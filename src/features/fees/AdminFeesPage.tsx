@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type {
   DiscountKind,
   DiscountMode,
@@ -16,6 +16,7 @@ import type {
 import {
   AlertTriangle,
   CheckCircle2,
+  Copy,
   CreditCard,
   Download,
   FileBarChart2,
@@ -26,6 +27,7 @@ import {
   RotateCcw,
   Search,
 } from 'lucide-react';
+import { toast } from '../../lib/toast';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import {
@@ -38,7 +40,16 @@ import {
   ProgressBar,
   StatCard,
 } from '../../components/ui/Card';
-import { TableWrapper, Tabs, TBody, TD, TH, THead, TR } from '../../components/ui/DataTable';
+import {
+  Pagination,
+  TableWrapper,
+  Tabs,
+  TBody,
+  TD,
+  TH,
+  THead,
+  TR,
+} from '../../components/ui/DataTable';
 import { Select } from '../../components/ui/FormControls';
 import { Input } from '../../components/ui/Input';
 import { Modal } from '../../components/ui/Modal';
@@ -53,7 +64,11 @@ import {
   useSessions,
 } from '../setup/useSetupQueries';
 import { formatFeeDate, formatPKR } from './feesApi';
-import { PrintFeeVoucherModal, PrintPaymentReceiptModal } from './PrintLayouts';
+import {
+  PrintBulkVouchersModal,
+  PrintFeeVoucherModal,
+  PrintPaymentReceiptModal,
+} from './PrintLayouts';
 import {
   useAddInvoiceLine,
   useFeeStructures,
@@ -117,6 +132,7 @@ export function AdminFeesPage() {
   const paymentsQuery = useSessionPayments(effectiveSessionId);
 
   const [printingInvoice, setPrintingInvoice] = useState<Invoice | null>(null);
+  const [bulkPrintInvoices, setBulkPrintInvoices] = useState<Invoice[] | null>(null);
   const [printingReceipt, setPrintingReceipt] = useState<PaymentRecord | null>(null);
 
   if (
@@ -227,6 +243,7 @@ export function AdminFeesPage() {
               onRetry={() => void invoicesQuery.refetch()}
               onCollect={jumpToCollect}
               onPrint={setPrintingInvoice}
+              onBulkPrint={setBulkPrintInvoices}
             />
           )}
 
@@ -288,6 +305,17 @@ export function AdminFeesPage() {
         />
       )}
 
+      {bulkPrintInvoices && (
+        <PrintBulkVouchersModal
+          items={bulkPrintInvoices.map((inv) => ({
+            invoice: inv,
+            previousDues: computePreviousDues(invoices, inv),
+          }))}
+          school={school}
+          onClose={() => setBulkPrintInvoices(null)}
+        />
+      )}
+
       {printingReceipt && (
         <PrintPaymentReceiptModal
           payment={printingReceipt}
@@ -314,6 +342,7 @@ function VouchersTab({
   onRetry,
   onCollect,
   onPrint,
+  onBulkPrint,
 }: {
   sessionId: string;
   classes: SchoolClass[];
@@ -325,6 +354,7 @@ function VouchersTab({
   onRetry: () => void;
   onCollect: (inv: Invoice) => void;
   onPrint: (inv: Invoice) => void;
+  onBulkPrint: (invs: Invoice[]) => void;
 }) {
   const [genMonth, setGenMonth] = useState(currentMonthISO());
   const [genClassId, setGenClassId] = useState('');
@@ -334,6 +364,8 @@ function VouchersTab({
   const [filterMonth, setFilterMonth] = useState('');
   const [filterStatus, setFilterStatus] = useState<'all' | InvoiceStatus>('all');
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 25;
   const [detailInvoiceId, setDetailInvoiceId] = useState<string | null>(null);
 
   const genMut = useGenerateInvoices(sessionId);
@@ -371,6 +403,15 @@ function VouchersTab({
       return true;
     });
   }, [invoices, filterMonth, filterStatus, search]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [filterMonth, filterStatus, search]);
+
+  const paged = useMemo(
+    () => filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
+    [filtered, page],
+  );
 
   const detailInvoice = invoices.find((i) => i.id === detailInvoiceId) ?? null;
 
@@ -488,6 +529,18 @@ function VouchersTab({
         </CardBody>
       </Card>
 
+      {filtered.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs text-ink-muted tabular-nums">
+            {filtered.length} voucher(s) matching filters
+          </p>
+          <Button size="sm" variant="secondary" onClick={() => onBulkPrint(filtered)}>
+            <Printer className="h-4 w-4" />
+            Bulk print ({filtered.length})
+          </Button>
+        </div>
+      )}
+
       {/* Vouchers table */}
       {isLoading ? (
         <TableSkeleton rows={6} />
@@ -503,75 +556,83 @@ function VouchersTab({
           description="Configure fee structures for your classes and click Generate vouchers above."
         />
       ) : (
-        <TableWrapper>
-          <THead>
-            <tr>
-              <TH>Voucher #</TH>
-              <TH>Student</TH>
-              <TH>Section</TH>
-              <TH>Month</TH>
-              <TH align="right">Total</TH>
-              <TH align="right">Paid</TH>
-              <TH align="right">Balance</TH>
-              <TH>Status</TH>
-              <TH align="right">Actions</TH>
-            </tr>
-          </THead>
-          <TBody>
-            {filtered.map((inv) => (
-              <TR key={inv.id}>
-                <TD className="font-mono text-xs text-ink">{inv.voucherNo}</TD>
-                <TD>
-                  <div className="flex items-center gap-2.5">
-                    <Avatar name={inv.studentName} size={28} />
-                    <div>
-                      <div className="font-medium text-ink">{inv.studentName}</div>
-                      <div className="font-mono text-xs text-ink-muted">
-                        {inv.admissionNo || inv.studentId}
+        <>
+          <TableWrapper>
+            <THead>
+              <tr>
+                <TH>Voucher #</TH>
+                <TH>Student</TH>
+                <TH>Section</TH>
+                <TH>Month</TH>
+                <TH align="right">Total</TH>
+                <TH align="right">Paid</TH>
+                <TH align="right">Balance</TH>
+                <TH>Status</TH>
+                <TH align="right">Actions</TH>
+              </tr>
+            </THead>
+            <TBody>
+              {paged.map((inv) => (
+                <TR key={inv.id}>
+                  <TD className="font-mono text-xs text-ink">{inv.voucherNo}</TD>
+                  <TD>
+                    <div className="flex items-center gap-2.5">
+                      <Avatar name={inv.studentName} size={28} />
+                      <div>
+                        <div className="font-medium text-ink">{inv.studentName}</div>
+                        <div className="font-mono text-xs text-ink-muted">
+                          {inv.admissionNo || inv.studentId}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                </TD>
-                <TD className="text-ink-muted">{inv.sectionName}</TD>
-                <TD className="tabular-nums text-ink-muted">{inv.month}</TD>
-                <TD align="right" numeric>
-                  <Money value={inv.total} />
-                </TD>
-                <TD align="right" numeric className="text-ink-muted">
-                  <Money value={inv.paidTotal} />
-                </TD>
-                <TD align="right" numeric className="font-semibold text-ink">
-                  <Money value={inv.balance} />
-                </TD>
-                <TD>
-                  <Badge variant={statusBadgeVariant(inv.status)} dot>
-                    {inv.status}
-                  </Badge>
-                </TD>
-                <TD align="right">
-                  <div className="inline-flex items-center gap-1.5">
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      onClick={() => setDetailInvoiceId(inv.id)}
-                    >
-                      Lines / Fine
-                    </Button>
-                    {inv.balance > 0 && (
-                      <Button size="sm" onClick={() => onCollect(inv)}>
-                        Collect
+                  </TD>
+                  <TD className="text-ink-muted">{inv.sectionName}</TD>
+                  <TD className="tabular-nums text-ink-muted">{inv.month}</TD>
+                  <TD align="right" numeric>
+                    <Money value={inv.total} />
+                  </TD>
+                  <TD align="right" numeric className="text-ink-muted">
+                    <Money value={inv.paidTotal} />
+                  </TD>
+                  <TD align="right" numeric className="font-semibold text-ink">
+                    <Money value={inv.balance} />
+                  </TD>
+                  <TD>
+                    <Badge variant={statusBadgeVariant(inv.status)} dot>
+                      {inv.status}
+                    </Badge>
+                  </TD>
+                  <TD align="right">
+                    <div className="inline-flex items-center gap-1.5">
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => setDetailInvoiceId(inv.id)}
+                      >
+                        Lines / Fine
                       </Button>
-                    )}
-                    <Button size="sm" variant="secondary" onClick={() => onPrint(inv)}>
-                      <Printer className="h-3.5 w-3.5" />
-                      Print
-                    </Button>
-                  </div>
-                </TD>
-              </TR>
-            ))}
-          </TBody>
-        </TableWrapper>
+                      {inv.balance > 0 && (
+                        <Button size="sm" onClick={() => onCollect(inv)}>
+                          Collect
+                        </Button>
+                      )}
+                      <Button size="sm" variant="secondary" onClick={() => onPrint(inv)}>
+                        <Printer className="h-3.5 w-3.5" />
+                        Print
+                      </Button>
+                    </div>
+                  </TD>
+                </TR>
+              ))}
+            </TBody>
+          </TableWrapper>
+          <Pagination
+            page={page}
+            pageSize={PAGE_SIZE}
+            total={filtered.length}
+            onPageChange={setPage}
+          />
+        </>
       )}
 
       {detailInvoice && (
@@ -1965,6 +2026,19 @@ function ReportsTab({
                     <div className="inline-flex gap-1.5">
                       <Button size="sm" onClick={() => onCollect(inv)}>
                         Collect
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => {
+                          const msg = `Assalam-o-Alaikum, fee reminder for ${inv.studentName} (${inv.admissionNo || inv.studentId}), Voucher ${inv.voucherNo} (${inv.month}): ${formatPKR(inv.balance)} due by ${inv.dueDate}. Please submit at the school office.`;
+                          void navigator.clipboard?.writeText(msg).then(() => {
+                            toast('success', `Copied reminder for ${inv.studentName}`);
+                          });
+                        }}
+                      >
+                        <Copy className="h-3.5 w-3.5" />
+                        Reminder
                       </Button>
                       <Button size="sm" variant="secondary" onClick={() => onPrintVoucher(inv)}>
                         <Printer className="h-3.5 w-3.5" />

@@ -7,7 +7,7 @@ import { ArrowRight, Plus, Printer, Search, Upload } from 'lucide-react';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Avatar, Card, CardBody, PageHeader } from '../../components/ui/Card';
-import { TableWrapper, TBody, TD, TH, THead, TR } from '../../components/ui/DataTable';
+import { Pagination, TableWrapper, TBody, TD, TH, THead, TR } from '../../components/ui/DataTable';
 import { Select } from '../../components/ui/FormControls';
 import { Input } from '../../components/ui/Input';
 import { Modal } from '../../components/ui/Modal';
@@ -22,6 +22,8 @@ export function StudentsPage() {
   const [classFilter, setClassFilter] = useState('all');
   const [sectionFilter, setSectionFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('active');
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 25;
 
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [importWizardOpen, setImportWizardOpen] = useState(false);
@@ -49,6 +51,15 @@ export function StudentsPage() {
   });
 
   const students = useMemo(() => studentsQuery.data ?? [], [studentsQuery.data]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [search, classFilter, sectionFilter, statusFilter]);
+
+  const pagedStudents = useMemo(
+    () => students.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
+    [students, page],
+  );
 
   const classMap = useMemo(() => new Map(classes.map((c) => [c.id, c.name])), [classes]);
   const sectionMap = useMemo(() => new Map(sections.map((s) => [s.id, s.displayName])), [sections]);
@@ -177,7 +188,7 @@ export function StudentsPage() {
                 </tr>
               </THead>
               <TBody>
-                {students.map((s) => {
+                {pagedStudents.map((s) => {
                   const classSectionLabel = s.currentSectionId
                     ? sectionMap.get(s.currentSectionId) ||
                       classMap.get(s.currentClassId || '') ||
@@ -246,7 +257,7 @@ export function StudentsPage() {
 
           {/* Mobile stacked cards */}
           <div className="space-y-3 md:hidden">
-            {students.map((s) => {
+            {pagedStudents.map((s) => {
               const classSectionLabel = s.currentSectionId
                 ? sectionMap.get(s.currentSectionId) ||
                   classMap.get(s.currentClassId || '') ||
@@ -297,6 +308,13 @@ export function StudentsPage() {
               );
             })}
           </div>
+
+          <Pagination
+            page={page}
+            pageSize={PAGE_SIZE}
+            total={students.length}
+            onPageChange={setPage}
+          />
         </>
       )}
 
