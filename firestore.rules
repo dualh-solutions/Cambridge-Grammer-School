@@ -78,15 +78,17 @@ service cloud.firestore {
       ] && isAdmin();
     }
 
-    // Phase 3: Teachers catalogue: all active users can read; server writes only
+    // Phase 3: Teachers catalogue: admin reads all; teachers read own profile only; server writes only
     match /teachers/{id} {
-      allow read: if ok();
+      allow read: if isAdmin() || (isTeacher() && myId() == id);
       allow write: if false;
     }
 
-    // Phase 3: Students: admin, teachers, or the owner student can read; server writes only
+    // Phase 3: Students: admin, assigned section teacher, or the owner student can read; server writes only
     match /students/{id} {
-      allow read: if isAdmin() || isTeacher() || (isStudent() && myId() == id);
+      allow read: if isAdmin()
+        || (isTeacher() && resource.data.currentSectionId in mySections())
+        || (isStudent() && myId() == id);
       allow write: if false;
     }
 
@@ -193,6 +195,11 @@ service cloud.firestore {
     match /auditLogs/{id} {
       allow read: if isAdmin();
       allow write: if false;
+    }
+
+    // Distributed rate-limit buckets: strictly server-only.
+    match /rateLimits/{id} {
+      allow read, write: if false;
     }
 
     // Everything else defaults to deny until its phase adds rules.

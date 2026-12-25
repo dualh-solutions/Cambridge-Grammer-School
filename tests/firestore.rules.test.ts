@@ -179,15 +179,46 @@ describe('Firestore Security Rules – Phase 1', () => {
     });
   });
 
-  describe('Default deny for unspecified collections', () => {
-    it('no one can read or write invoices directly', async () => {
-      const db = adminFs('uid-admin');
-      await assertFails(db.collection('invoices').doc('some-id').get());
+  describe('Cross-user & cross-section isolation', () => {
+    beforeAll(async () => {
+      await env.withSecurityRulesDisabled(async (ctx) => {
+        const db = ctx.firestore();
+        await db.collection('teachers').doc('t-001').set({ sectionIds: ['sec-7a'] });
+        await db.collection('teachers').doc('t-002').set({ sectionIds: ['sec-8b'] });
+        await db.collection('students').doc('p-01').set({ currentSectionId: 'sec-7a', currentClassId: 'c-7' });
+        await db.collection('students').doc('p-02').set({ currentSectionId: 'sec-8b', currentClassId: 'c-8' });
+        await db.collection('invoices').doc('inv-p01').set({ studentId: 'p-01' });
+        await db.collection('invoices').doc('inv-p02').set({ studentId: 'p-02' });
+        await db.collection('rateLimits').doc('bucket-1').set({ timestamps: [1] });
+      });
     });
 
-    it('student cannot read students collection directly (Phase 1 – not yet configured)', async () => {
+    it('student can read own student & invoice docs, but not another student docs', async () => {
       const db = studentFs('uid-student-a', 'p-01');
-      await assertFails(db.collection('students').doc('p-01').get());
+      await assertSucceeds(db.collection('students').doc('p-01').get());
+      await assertSucceeds(db.collection('invoices').doc('inv-p01').get());
+      await assertFails(db.collection('students').doc('p-02').get());
+      await assertFails(db.collection('invoices').doc('inv-p02').get());
+    });
+
+    it('student cannot read teacher profiles', async () => {
+      const db = studentFs('uid-student-a', 'p-01');
+      await assertFails(db.collection('teachers').doc('t-001').get());
+    });
+
+    it('teacher can read own profile and students in assigned section, but not other teachers or other sections', async () => {
+      const db = teacherFs('uid-teacher-1', 't-001');
+      await assertSucceeds(db.collection('teachers').doc('t-001').get());
+      await assertSucceeds(db.collection('students').doc('p-01').get());
+      await assertFails(db.collection('teachers').doc('t-002').get());
+      await assertFails(db.collection('students').doc('p-02').get());
+    });
+
+    it('rateLimits and unspecified collections are strictly server-only', async () => {
+      const admin = adminFs('uid-admin');
+      await assertFails(admin.collection('rateLimits').doc('bucket-1').get());
+      await assertFails(admin.collection('rateLimits').doc('bucket-1').set({ timestamps: [] }));
+      await assertFails(admin.collection('unknownCollection').doc('doc-1').get());
     });
   });
 });
