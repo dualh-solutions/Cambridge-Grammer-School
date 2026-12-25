@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isSafeFirestoreId } from '../ids.js';
 
 export const loginSchema = z.object({
   identifier: z.string().trim().min(1, 'Enter your admission number, employee ID, or email'),
@@ -19,11 +20,11 @@ export const changePasswordSchema = z
   });
 
 export const resetPasswordBodySchema = z.object({
-  uid: z.string().trim().min(1, 'User ID is required'),
+  uid: z.string().trim().min(1, 'User ID is required').refine(isSafeFirestoreId, 'Invalid User ID'),
 });
 
 export const setActiveBodySchema = z.object({
-  uid: z.string().trim().min(1, 'User ID is required'),
+  uid: z.string().trim().min(1, 'User ID is required').refine(isSafeFirestoreId, 'Invalid User ID'),
   active: z.boolean(),
 });
 

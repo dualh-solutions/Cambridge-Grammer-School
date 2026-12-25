@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isSafeFirestoreId } from '../ids.js';
 
 export const BACKUP_COLLECTIONS = [
   'settings',
@@ -70,10 +71,18 @@ export const restoreBackupSchema = z.object({
         id: z
           .string()
           .min(1)
-          .refine((id) => !id.includes('/') && id !== '.' && id !== '..', {
+          .refine(isSafeFirestoreId, {
             message: 'Invalid document ID',
           }),
-        data: z.record(z.string(), z.unknown()),
+        data: z.record(
+          z
+            .string()
+            .refine(
+              (k) => k !== '__proto__' && k !== 'constructor' && k !== 'prototype',
+              { message: 'Reserved prototype keys are not allowed in document data' },
+            ),
+          z.unknown(),
+        ),
       }),
     )
     .max(200),

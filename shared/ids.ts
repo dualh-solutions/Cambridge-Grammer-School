@@ -21,6 +21,21 @@ export function normalizeId(raw: string): string {
   return normalized;
 }
 
+/**
+ * Validates that a string is a safe single-segment Firestore document ID
+ * (no path separators, relative segments, whitespace, or control characters).
+ */
+export function isSafeFirestoreId(id: string): boolean {
+  if (!id || id.length > 128) return false;
+  if (id === '.' || id === '..') return false;
+  if (id.includes('/') || id.includes('\\') || id.includes('..')) return false;
+  if (id === '__proto__' || id === 'constructor' || id === 'prototype') return false;
+  for (let i = 0; i < id.length; i += 1) {
+    if (id.charCodeAt(i) < 32) return false;
+  }
+  return true;
+}
+
 /** Deterministic section ID: {sessionId}_{classId}_{normalizedSectionName} */
 export function buildSectionId(sessionId: string, classId: string, sectionName: string): string {
   return `${normalizeId(sessionId)}_${normalizeId(classId)}_${normalizeId(sectionName)}`;

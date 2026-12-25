@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isSafeFirestoreId } from '../ids.js';
 
 // Attendance statuses per student
 export const ATTENDANCE_STATUSES = ['P', 'A', 'L', 'LV'] as const;
@@ -8,7 +9,7 @@ export type AttendanceStatus = (typeof ATTENDANCE_STATUSES)[number];
 // Teacher submits a full section-day sheet.
 // `records` is a map of studentId -> status covering ALL enrolled students.
 export const submitAttendanceSchema = z.object({
-  sectionId: z.string().min(1, 'sectionId is required'),
+  sectionId: z.string().min(1, 'sectionId is required').refine(isSafeFirestoreId, 'Invalid sectionId'),
   date: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, 'date must be YYYY-MM-DD format')
@@ -22,7 +23,7 @@ export type SubmitAttendanceInput = z.infer<typeof submitAttendanceSchema>;
 // ─── correct (admin only) ─────────────────────────────────────────────────────
 // Admin corrects one or more student statuses in an already-submitted sheet.
 export const correctAttendanceSchema = z.object({
-  sectionId: z.string().min(1, 'sectionId is required'),
+  sectionId: z.string().min(1, 'sectionId is required').refine(isSafeFirestoreId, 'Invalid sectionId'),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'date must be YYYY-MM-DD format'),
   changes: z
     .record(z.string().min(1), z.enum(ATTENDANCE_STATUSES))

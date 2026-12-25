@@ -1,4 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { isSafeFirestoreId } from '../../../shared/ids.js';
 import { BACKUP_COLLECTIONS } from '../../../shared/schemas/promotion.js';
 import { ADMIN_ROLES } from '../../../shared/types.js';
 import { getAdminDb } from '../../_lib/admin.js';
@@ -36,6 +37,10 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   let q = db.collection(collectionName).orderBy('__name__').limit(limitParam);
 
   if (startAfterId) {
+    if (!isSafeFirestoreId(startAfterId)) {
+      sendError(res, 400, 'VALIDATION', 'Invalid cursor document ID');
+      return;
+    }
     const cursorDoc = await db.collection(collectionName).doc(startAfterId).get();
     if (cursorDoc.exists) {
       q = q.startAfter(cursorDoc);

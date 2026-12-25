@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isSafeFirestoreId } from '../ids.js';
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD format');
 
@@ -57,6 +58,6 @@ export const marksSheetSchema = z
 export type MarksSheetInput = z.infer<typeof marksSheetSchema>;
 
 export const publishExamSchema = z.object({
-  examId: z.string().trim().min(1, 'Exam ID is required'),
+  examId: z.string().trim().min(1, 'Exam ID is required').refine(isSafeFirestoreId, 'Invalid Exam ID'),
 });
 export type PublishExamInput = z.infer<typeof publishExamSchema>;
