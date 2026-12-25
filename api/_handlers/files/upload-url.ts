@@ -9,8 +9,10 @@ import {
   fileUploadUrlSchema,
 } from '../../../shared/schemas/people.js';
 import { ADMIN_ROLES } from '../../../shared/types.js';
+import { getAdminDb } from '../../_lib/admin.js';
 import { writeAuditLog } from '../../_lib/audit.js';
 import { verifyCaller } from '../../_lib/auth.js';
+import { sanitizeFileName } from '../../_lib/fileValidation.js';
 import { parseBody, requirePost, sendError, sendJson } from '../../_lib/http.js';
 import { normalizeId } from '../../_lib/ids.js';
 import { getR2Bucket, getR2Client } from '../../_lib/r2.js';
@@ -24,6 +26,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   const body = await parseBody(req, res, fileUploadUrlSchema);
   if (!body) return;
 
+  const db = getAdminDb();
   let r2Key: string;
 
   if (body.target === 'student-photo') {
@@ -40,6 +43,11 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       return;
     }
     const cleanStudentId = normalizeId(body.studentId);
+    const studentSnap = await db.collection('students').doc(cleanStudentId).get();
+    if (!studentSnap.exists) {
+      sendError(res, 404, 'NOT_FOUND', 'Student not found');
+      return;
+    }
     r2Key = `students/${cleanStudentId}/photo.jpg`;
   } else if (body.target === 'student-document') {
     if (!body.studentId) {
@@ -55,7 +63,12 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       return;
     }
     const cleanStudentId = normalizeId(body.studentId);
-    const safeName = body.fileName.replace(/[^a-zA-Z0-9.\-_]/g, '-');
+    const studentSnap = await db.collection('students').doc(cleanStudentId).get();
+    if (!studentSnap.exists) {
+      sendError(res, 404, 'NOT_FOUND', 'Student not found');
+      return;
+    }
+    const safeName = sanitizeFileName(body.fileName);
     r2Key = `students/${cleanStudentId}/docs/${crypto.randomUUID()}-${safeName}`;
   } else if (body.target === 'school-logo') {
     if (!ALLOWED_PHOTO_TYPES.includes(body.contentType as (typeof ALLOWED_PHOTO_TYPES)[number])) {
@@ -79,6 +92,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     Bucket: bucket,
     Key: r2Key,
     ContentType: body.contentType,
+    ContentLength: body.size,
   });
 
   // Signed URL valid for 5 minutes (300 seconds)
