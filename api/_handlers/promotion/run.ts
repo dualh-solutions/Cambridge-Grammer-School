@@ -122,8 +122,10 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       if (student.uid) {
         batch.set(db.collection('users').doc(student.uid), { active: false }, { merge: true });
         authDisablePromises.push(
-          auth
-            .updateUser(student.uid, { disabled: true })
+          Promise.all([
+            auth.updateUser(student.uid, { disabled: true }),
+            auth.revokeRefreshTokens(student.uid),
+          ])
             .then(() => undefined)
             .catch(() => undefined),
         );

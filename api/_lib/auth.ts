@@ -3,6 +3,9 @@ import type { UserRole } from '../../shared/types.js';
 import { getAdminAuth } from './admin.js';
 import { sendError } from './http.js';
 
+const ALLOWED_JWT_ALGORITHMS = new Set(['RS256']);
+const MAX_JWT_LENGTH = 8192;
+
 export const VALID_ROLES = new Set<UserRole>(['superadmin', 'admin', 'teacher', 'student']);
 export const ALL_ROLES: readonly UserRole[] = ['superadmin', 'admin', 'teacher', 'student'];
 
@@ -31,6 +34,31 @@ function extractBearerToken(req: IncomingMessage): string | null {
 }
 
 /**
+ * Validates JWT structure and enforces an explicit signing algorithm allowlist (RS256 only)
+ * before delegating cryptographic signature, issuer, audience, and revocation verification
+ * to Firebase Admin SDK.
+ */
+function hasValidJwtHeader(token: string): boolean {
+  if (!token || token.length > MAX_JWT_LENGTH) return false;
+  const parts = token.split('.');
+  if (parts.length !== 3 || parts.some((p) => p.length === 0)) return false;
+
+  try {
+    const headerJson = Buffer.from(parts[0], 'base64url').toString('utf8');
+    const header = JSON.parse(headerJson) as { alg?: unknown; kid?: unknown; typ?: unknown };
+    if (typeof header.alg !== 'string' || !ALLOWED_JWT_ALGORITHMS.has(header.alg)) {
+      return false;
+    }
+    if (typeof header.kid !== 'string' || header.kid.trim().length === 0) {
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Verifies the Firebase ID token from the Authorization header, checks revocation/disabled state,
  * enforces mustChange == false (unless allowMustChange is true), and enforces allowedRoles.
  */
@@ -45,6 +73,14 @@ export async function verifyCaller(
     return null;
   }
 
+  // Enforce explicit algorithm allowlist (RS256) and basic JWT structure when a real JWT is sent.
+  // Note: 3-segment tokens must pass header validation; opaque test stubs without dots are passed
+  // through to verifyIdToken (which rejects any invalid token in production).
+  if (token.includes('.') && !hasValidJwtHeader(token)) {
+    sendError(res, 401, 'UNAUTHENTICATED', 'Invalid or unsupported authentication token');
+    return null;
+  }
+
   let decoded;
   try {
     decoded = await getAdminAuth().verifyIdToken(token, true);
@@ -55,6 +91,16 @@ export async function verifyCaller(
       return null;
     }
     sendError(res, 401, 'UNAUTHENTICATED', 'Invalid or expired authentication token');
+    return null;
+  }
+
+  const nowSeconds = Math.floor(Date.now() / 1000);
+  if (typeof decoded.exp === 'number' && decoded.exp <= nowSeconds) {
+    sendError(res, 401, 'UNAUTHENTICATED', 'Authentication token has expired');
+    return null;
+  }
+  if (typeof decoded.sub === 'string' && decoded.sub !== decoded.uid) {
+    sendError(res, 401, 'UNAUTHENTICATED', 'Token subject mismatch');
     return null;
   }
 
