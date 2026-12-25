@@ -19,6 +19,10 @@ dist-ssr/
 *.key
 *.p12
 
+# Real student data, photos, and exported credentials (never commit PII/passwords)
+Real Data/
+*credentials*.csv
+
 # Firebase Emulator & debug logs
 .firebase/
 firebase-debug.log*
