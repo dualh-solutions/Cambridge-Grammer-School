@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { sendError } from './_lib/http.js';
+import { applyCors, sendError } from './_lib/http.js';
 import { checkDistributedRateLimit, getClientIp } from './_lib/rateLimit.js';
 import attendanceCorrect from './_handlers/attendance/correct.js';
 import attendanceSubmit from './_handlers/attendance/submit.js';
@@ -115,6 +115,8 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       GLOBAL_RATE_LIMIT_WINDOW_MS,
     );
     if (!allowed) return;
+
+    if (!applyCors(req, res, route)) return;
 
     await Promise.race([
       Promise.resolve(target(req, res)),

@@ -51,6 +51,51 @@ function getAllowedOrigins(req: IncomingMessage): Set<string> {
 }
 
 /**
+ * Applies strict allowlist-only CORS headers and handles OPTIONS preflight requests.
+ * Returns `false` if the response was already sent (403 blocked origin or 204 preflight),
+ * or `true` if request processing should continue.
+ */
+export function applyCors(req: IncomingMessage, res: ServerResponse, route: string): boolean {
+  const originHeader = req.headers?.origin;
+  const rawOrigin = Array.isArray(originHeader) ? originHeader[0] : originHeader;
+  const isHealth = route === 'health';
+  const allowedMethods = isHealth ? 'GET' : 'POST';
+  const allowedHeaders = isHealth
+    ? 'Content-Type, Authorization, X-Health-Secret'
+    : 'Content-Type, Authorization';
+
+  if (rawOrigin !== undefined) {
+    const normalizedOrigin = rawOrigin.replace(/\/+$/, '');
+    const allowed = getAllowedOrigins(req);
+    res.setHeader('Vary', 'Origin');
+
+    if (rawOrigin === 'null' || (allowed.size > 0 && !allowed.has(normalizedOrigin))) {
+      sendError(res, 403, 'FORBIDDEN', 'Origin not allowed by CORS policy');
+      return false;
+    }
+
+    if (allowed.has(normalizedOrigin)) {
+      res.setHeader('Access-Control-Allow-Origin', normalizedOrigin);
+      res.setHeader('Access-Control-Allow-Methods', allowedMethods);
+      res.setHeader('Access-Control-Allow-Headers', allowedHeaders);
+      res.setHeader('Access-Control-Max-Age', '600');
+    }
+  }
+
+  if (req.method === 'OPTIONS') {
+    if (rawOrigin === undefined) {
+      sendError(res, 405, 'VALIDATION', 'Method not allowed');
+      return false;
+    }
+    res.statusCode = 204;
+    res.end();
+    return false;
+  }
+
+  return true;
+}
+
+/**
  * Enforces POST-only state changes, validates Origin/Referer against ALLOWED_ORIGIN,
  * and rejects non-JSON Content-Type headers (simple CSRF form/text payloads).
  */
