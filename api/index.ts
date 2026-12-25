@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { sendError } from './_lib/http.js';
+import { checkDistributedRateLimit, getClientIp } from './_lib/rateLimit.js';
 import attendanceCorrect from './_handlers/attendance/correct.js';
 import attendanceSubmit from './_handlers/attendance/submit.js';
 import backupExport from './_handlers/backup/export.js';
@@ -64,8 +65,35 @@ export const ROUTES: Record<string, RouteHandler> = {
   'users/set-active': usersSetActive,
 };
 
+export const MAX_URL_LENGTH = 2048;
+export const MAX_CONCURRENT_REQUESTS = 50;
+export const REQUEST_TIMEOUT_MS = 25_000;
+const GLOBAL_RATE_LIMIT_MAX = 120;
+const GLOBAL_RATE_LIMIT_WINDOW_MS = 60_000;
+
+let activeRequests = 0;
+
+export class RequestTimeoutError extends Error {
+  constructor() {
+    super('Request timed out');
+    this.name = 'RequestTimeoutError';
+  }
+}
+
 export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
-  const parsed = new URL(req.url ?? '/', 'http://localhost');
+  const rawUrl = req.url ?? '/';
+  if (rawUrl.length > MAX_URL_LENGTH) {
+    sendError(res, 414, 'VALIDATION', 'Request URL too long');
+    return;
+  }
+
+  if (activeRequests >= MAX_CONCURRENT_REQUESTS) {
+    res.setHeader('Retry-After', '5');
+    sendError(res, 503, 'SERVER', 'Server is busy; please retry shortly');
+    return;
+  }
+
+  const parsed = new URL(rawUrl, 'http://localhost');
   const route = (
     parsed.searchParams.get('__route') ?? parsed.pathname.replace(/^\/api\/?/, '')
   ).replace(/^\/+|\/+$/g, '');
@@ -76,13 +104,38 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     return;
   }
 
+  activeRequests += 1;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    await target(req, res);
+    const clientIp = getClientIp(req);
+    const allowed = await checkDistributedRateLimit(
+      res,
+      `ip:${clientIp}`,
+      GLOBAL_RATE_LIMIT_MAX,
+      GLOBAL_RATE_LIMIT_WINDOW_MS,
+    );
+    if (!allowed) return;
+
+    await Promise.race([
+      Promise.resolve(target(req, res)),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new RequestTimeoutError()), REQUEST_TIMEOUT_MS);
+      }),
+    ]);
   } catch (err) {
+    if (err instanceof RequestTimeoutError) {
+      if (!res.writableEnded) {
+        sendError(res, 504, 'SERVER', 'Request timed out');
+      }
+      return;
+    }
     const message = err instanceof Error ? err.message : 'Unknown error';
     console.error(`[api/${route}] unhandled error:`, message);
     if (!res.writableEnded) {
       sendError(res, 500, 'SERVER', 'Internal server error');
     }
+  } finally {
+    if (timer) clearTimeout(timer);
+    activeRequests = Math.max(0, activeRequests - 1);
   }
 }

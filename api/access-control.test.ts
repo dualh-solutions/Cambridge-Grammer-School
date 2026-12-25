@@ -29,6 +29,7 @@ vi.mock('./_lib/audit', () => ({
 }));
 
 import { verifyCaller } from './_lib/auth.js';
+import { resetRateLimits } from './_lib/rateLimit.js';
 import routerHandler, { ROUTES } from './index.js';
 
 function createMockReq(
@@ -72,6 +73,7 @@ const ADMIN_ONLY_ROUTES = PROTECTED_ROUTES.filter(
 describe('Access Control Regression Suite', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    resetRateLimits();
   });
 
   describe('Router deny-by-default (api/index.ts)', () => {
