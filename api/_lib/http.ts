@@ -27,11 +27,71 @@ export function sendError(
   sendJson(res, status, { ok: false, code, message });
 }
 
+function getAllowedOrigins(req: IncomingMessage): Set<string> {
+  const allowed = new Set<string>();
+  const raw = process.env.ALLOWED_ORIGIN?.trim();
+  if (raw) {
+    for (const entry of raw.split(',')) {
+      const trimmed = entry.trim().replace(/\/+$/, '');
+      if (trimmed) allowed.add(trimmed);
+    }
+  }
+  const vercelUrl = process.env.VERCEL_URL?.trim();
+  if (vercelUrl) {
+    allowed.add(`https://${vercelUrl}`);
+  }
+  if (allowed.size === 0 && req.headers?.host) {
+    const host = Array.isArray(req.headers.host) ? req.headers.host[0] : req.headers.host;
+    if (host) {
+      const proto = host.startsWith('localhost') || host.startsWith('127.0.0.1') ? 'http' : 'https';
+      allowed.add(`${proto}://${host}`);
+    }
+  }
+  return allowed;
+}
+
+/**
+ * Enforces POST-only state changes, validates Origin/Referer against ALLOWED_ORIGIN,
+ * and rejects non-JSON Content-Type headers (simple CSRF form/text payloads).
+ */
 export function requirePost(req: IncomingMessage, res: ServerResponse): boolean {
   if (req.method !== 'POST') {
     sendError(res, 405, 'VALIDATION', 'Method not allowed; use POST');
     return false;
   }
+
+  const originHeader = req.headers?.origin;
+  const rawOrigin = Array.isArray(originHeader) ? originHeader[0] : originHeader;
+  const refererHeader = req.headers?.referer;
+  const rawReferer = Array.isArray(refererHeader) ? refererHeader[0] : refererHeader;
+
+  if (rawOrigin !== undefined) {
+    const allowed = getAllowedOrigins(req);
+    if (rawOrigin === 'null' || (allowed.size > 0 && !allowed.has(rawOrigin.replace(/\/+$/, '')))) {
+      sendError(res, 403, 'FORBIDDEN', 'Cross-origin request blocked');
+      return false;
+    }
+  } else if (rawReferer !== undefined) {
+    try {
+      const refOrigin = new URL(rawReferer).origin;
+      const allowed = getAllowedOrigins(req);
+      if (allowed.size > 0 && !allowed.has(refOrigin)) {
+        sendError(res, 403, 'FORBIDDEN', 'Cross-origin referer blocked');
+        return false;
+      }
+    } catch {
+      sendError(res, 403, 'FORBIDDEN', 'Invalid referer header');
+      return false;
+    }
+  }
+
+  const ctHeader = req.headers?.['content-type'];
+  const rawCt = Array.isArray(ctHeader) ? ctHeader[0] : ctHeader;
+  if (rawCt !== undefined && !rawCt.toLowerCase().trim().startsWith('application/json')) {
+    sendError(res, 415, 'VALIDATION', 'Content-Type must be application/json');
+    return false;
+  }
+
   return true;
 }
 
