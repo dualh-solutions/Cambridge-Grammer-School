@@ -67,7 +67,12 @@ export const restoreBackupSchema = z.object({
   docs: z
     .array(
       z.object({
-        id: z.string().min(1),
+        id: z
+          .string()
+          .min(1)
+          .refine((id) => !id.includes('/') && id !== '.' && id !== '..', {
+            message: 'Invalid document ID',
+          }),
         data: z.record(z.string(), z.unknown()),
       }),
     )
