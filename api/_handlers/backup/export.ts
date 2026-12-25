@@ -14,7 +14,8 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
 
   const url = new URL(req.url ?? '/', 'http://localhost');
   const collectionName = url.searchParams.get('collection');
-  const limitParam = Math.min(Number(url.searchParams.get('limit') || 100), 200);
+  const rawLimit = Number(url.searchParams.get('limit') || 100);
+  const limitParam = Math.max(1, Math.min(Number.isFinite(rawLimit) ? Math.floor(rawLimit) : 100, 200));
   const startAfterId = url.searchParams.get('cursor');
   const recordAudit = url.searchParams.get('recordAudit') === '1';
 

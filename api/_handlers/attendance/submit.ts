@@ -35,7 +35,11 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   const db = getAdminDb();
 
   // 1. Verify the teacher is the class teacher of the section
-  const teacherDoc = await db.collection('teachers').doc(caller.entityId!).get();
+  if (!caller.entityId) {
+    sendError(res, 403, 'FORBIDDEN', 'Teacher record not linked');
+    return;
+  }
+  const teacherDoc = await db.collection('teachers').doc(caller.entityId).get();
   if (!teacherDoc.exists) {
     sendError(res, 403, 'FORBIDDEN', 'Teacher record not found');
     return;

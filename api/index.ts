@@ -32,7 +32,7 @@ import usersSetActive from './_handlers/users/set-active.js';
 
 type RouteHandler = (req: IncomingMessage, res: ServerResponse) => Promise<void> | void;
 
-const ROUTES: Record<string, RouteHandler> = {
+export const ROUTES: Record<string, RouteHandler> = {
   health,
   'attendance/correct': attendanceCorrect,
   'attendance/submit': attendanceSubmit,
@@ -70,11 +70,19 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     parsed.searchParams.get('__route') ?? parsed.pathname.replace(/^\/api\/?/, '')
   ).replace(/^\/+|\/+$/g, '');
 
-  const target = ROUTES[route];
+  const target = Object.hasOwn(ROUTES, route) ? ROUTES[route] : undefined;
   if (!target) {
     sendError(res, 404, 'NOT_FOUND', `Unknown API route: /api/${route}`);
     return;
   }
 
-  await target(req, res);
+  try {
+    await target(req, res);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Unknown error';
+    console.error(`[api/${route}] unhandled error:`, message);
+    if (!res.writableEnded) {
+      sendError(res, 500, 'SERVER', 'Internal server error');
+    }
+  }
 }

@@ -6,6 +6,7 @@ import { getAdminDb } from '../../_lib/admin.js';
 import { writeAuditLog } from '../../_lib/audit.js';
 import { verifyCaller } from '../../_lib/auth.js';
 import { parseBody, requirePost, sendError, sendJson } from '../../_lib/http.js';
+import { normalizeId } from '../../_lib/ids.js';
 
 const confirmUploadSchema = z.object({
   target: z.enum(['student-photo', 'student-document', 'school-logo']),
@@ -28,15 +29,29 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
 
   const db = getAdminDb();
 
+  if (body.r2Key.includes('..') || body.r2Key.includes('\\') || body.r2Key.startsWith('/')) {
+    sendError(res, 400, 'VALIDATION', 'Invalid r2Key');
+    return;
+  }
+
   if (body.target === 'student-photo') {
     if (!body.studentId) {
       sendError(res, 400, 'VALIDATION', 'studentId is required');
+      return;
+    }
+    const cleanStudentId = normalizeId(body.studentId);
+    if (body.r2Key !== `students/${cleanStudentId}/photo.jpg`) {
+      sendError(res, 400, 'VALIDATION', 'r2Key does not match student photo path');
       return;
     }
     await db.collection('students').doc(body.studentId).update({
       photoKey: body.r2Key,
     });
   } else if (body.target === 'school-logo') {
+    if (body.r2Key !== 'school/logo.png') {
+      sendError(res, 400, 'VALIDATION', 'r2Key does not match school logo path');
+      return;
+    }
     await db.collection('settings').doc('school').set(
       {
         logoKey: body.r2Key,
@@ -46,6 +61,11 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   } else if (body.target === 'student-document') {
     if (!body.studentId || !body.documentType) {
       sendError(res, 400, 'VALIDATION', 'studentId and documentType are required');
+      return;
+    }
+    const cleanStudentId = normalizeId(body.studentId);
+    if (!body.r2Key.startsWith(`students/${cleanStudentId}/docs/`)) {
+      sendError(res, 400, 'VALIDATION', 'r2Key does not match student document path');
       return;
     }
     const docRef = db.collection('studentDocuments').doc();

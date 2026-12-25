@@ -5,7 +5,7 @@ import { ADMIN_ROLES } from '../../../shared/types.js';
 import { getAdminDb } from '../../_lib/admin.js';
 import { writeAuditLog } from '../../_lib/audit.js';
 import { verifyCaller } from '../../_lib/auth.js';
-import { parseBody, requirePost, sendJson } from '../../_lib/http.js';
+import { parseBody, requirePost, sendError, sendJson } from '../../_lib/http.js';
 import { getR2Bucket, getR2Client } from '../../_lib/r2.js';
 
 export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
@@ -16,6 +16,16 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
 
   const body = await parseBody(req, res, fileDeleteSchema);
   if (!body) return;
+
+  if (
+    body.r2Key.includes('..') ||
+    body.r2Key.includes('\\') ||
+    body.r2Key.startsWith('/') ||
+    (!body.r2Key.startsWith('students/') && body.r2Key !== 'school/logo.png')
+  ) {
+    sendError(res, 400, 'VALIDATION', 'Invalid r2Key');
+    return;
+  }
 
   const s3 = getR2Client();
   const bucket = getR2Bucket();

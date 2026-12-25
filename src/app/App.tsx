@@ -147,7 +147,17 @@ function AppRoutes() {
     <Suspense fallback={<RouteLoadingFallback />}>
       <Routes>
         <Route path="/login" element={<AuthRedirect />} />
-        <Route path="/change-password" element={<ChangePasswordPage />} />
+        <Route
+          path="/change-password"
+          element={
+            <RoleGuard
+              allowedRoles={['superadmin', 'admin', 'teacher', 'student']}
+              allowMustChange
+            >
+              <ChangePasswordPage />
+            </RoleGuard>
+          }
+        />
         <Route path="/403" element={<ForbiddenPage />} />
         <Route path="/deactivated" element={<DeactivatedPage />} />
 

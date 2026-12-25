@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { getAdminAuth, getAdminDb } from '../../_lib/admin.js';
 import { writeAuditLog } from '../../_lib/audit.js';
-import { verifyCaller } from '../../_lib/auth.js';
+import { ALL_ROLES, verifyCaller } from '../../_lib/auth.js';
 import { requirePost, sendError, sendJson } from '../../_lib/http.js';
 
 const MAX_AUTH_AGE_SECONDS = 300;
@@ -9,11 +9,14 @@ const MAX_AUTH_AGE_SECONDS = 300;
 export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
   if (!requirePost(req, res)) return;
 
-  const caller = await verifyCaller(req, res, { allowMustChange: true });
+  const caller = await verifyCaller(req, res, {
+    allowedRoles: ALL_ROLES,
+    allowMustChange: true,
+  });
   if (!caller) return;
 
   const nowSeconds = Math.floor(Date.now() / 1000);
-  if (nowSeconds - caller.authTime > MAX_AUTH_AGE_SECONDS) {
+  if (typeof caller.authTime !== 'number' || nowSeconds - caller.authTime > MAX_AUTH_AGE_SECONDS) {
     sendError(
       res,
       403,

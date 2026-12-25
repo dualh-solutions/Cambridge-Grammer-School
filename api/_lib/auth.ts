@@ -4,6 +4,7 @@ import { getAdminAuth } from './admin.js';
 import { sendError } from './http.js';
 
 const VALID_ROLES = new Set<UserRole>(['superadmin', 'admin', 'teacher', 'student']);
+export const ALL_ROLES: readonly UserRole[] = ['superadmin', 'admin', 'teacher', 'student'];
 
 export interface VerifiedCaller {
   uid: string;
@@ -71,7 +72,8 @@ export async function verifyCaller(
     return null;
   }
 
-  if (options.allowedRoles && !options.allowedRoles.includes(role)) {
+  // Deny-by-default: every endpoint must explicitly declare allowedRoles.
+  if (!options.allowedRoles || options.allowedRoles.length === 0 || !options.allowedRoles.includes(role)) {
     sendError(res, 403, 'FORBIDDEN', 'You do not have permission to perform this action');
     return null;
   }

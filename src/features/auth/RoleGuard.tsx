@@ -6,10 +6,11 @@ import { SkeletonRows } from '../../components/ui/Skeleton';
 
 interface RoleGuardProps {
   allowedRoles: readonly UserRole[];
+  allowMustChange?: boolean;
   children: ReactNode;
 }
 
-export function RoleGuard({ allowedRoles, children }: RoleGuardProps) {
+export function RoleGuard({ allowedRoles, allowMustChange = false, children }: RoleGuardProps) {
   const { state } = useAuth();
 
   if (state.status === 'loading') {
@@ -27,7 +28,7 @@ export function RoleGuard({ allowedRoles, children }: RoleGuardProps) {
   }
 
   // If authenticated but mustChange, force the password change screen
-  if (state.user.mustChange) {
+  if (state.user.mustChange && !allowMustChange) {
     return <Navigate to="/change-password" replace />;
   }
 

@@ -155,8 +155,17 @@ service cloud.firestore {
         || (isTeacher() && (resource == null || resource.data.sectionId in mySections()));
       allow list: if isAdmin()
         || (isTeacher() && resource.data.sectionId in mySections());
-      allow create, update: if isAdmin()
+      allow create: if isAdmin()
         || (isTeacher()
+            && id == request.resource.data.examId + '_' + request.resource.data.sectionId + '_' + request.resource.data.subjectId
+            && request.resource.data.sectionId in mySections()
+            && get(/databases/$(database)/documents/sectionSubjects/$(request.resource.data.sectionId + '_' + request.resource.data.subjectId)).data.teacherId == myId()
+            && get(/databases/$(database)/documents/exams/$(request.resource.data.examId)).data.status == 'marking');
+      allow update: if isAdmin()
+        || (isTeacher()
+            && resource.data.examId == request.resource.data.examId
+            && resource.data.sectionId == request.resource.data.sectionId
+            && resource.data.subjectId == request.resource.data.subjectId
             && request.resource.data.sectionId in mySections()
             && get(/databases/$(database)/documents/sectionSubjects/$(request.resource.data.sectionId + '_' + request.resource.data.subjectId)).data.teacherId == myId()
             && get(/databases/$(database)/documents/exams/$(request.resource.data.examId)).data.status == 'marking');
