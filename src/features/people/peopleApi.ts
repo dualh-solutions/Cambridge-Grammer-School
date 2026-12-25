@@ -156,9 +156,17 @@ export async function importStudentsBatch(
 
 // ─── File Storage (Cloudflare R2 via signed URLs) ─────────────────────────────
 
+function assertTrustedR2Url(rawUrl: string): string {
+  const parsed = new URL(rawUrl);
+  if (parsed.protocol !== 'https:' || !parsed.hostname.endsWith('.r2.cloudflarestorage.com')) {
+    throw new Error('Blocked untrusted storage URL');
+  }
+  return parsed.toString();
+}
+
 export async function getDownloadUrl(r2Key: string): Promise<string> {
   const res = await apiPost<{ downloadUrl: string }>('/api/files/download-url', { r2Key });
-  return res.downloadUrl;
+  return assertTrustedR2Url(res.downloadUrl);
 }
 
 export async function deleteR2File(
@@ -183,7 +191,7 @@ export async function uploadStudentPhoto(studentId: string, file: File): Promise
     },
   );
 
-  const res = await fetch(uploadUrl, {
+  const res = await fetch(assertTrustedR2Url(uploadUrl), {
     method: 'PUT',
     headers: { 'Content-Type': 'image/jpeg' },
     body: blob,
@@ -219,7 +227,7 @@ export async function uploadStudentDocument(
     },
   );
 
-  const res = await fetch(uploadUrl, {
+  const res = await fetch(assertTrustedR2Url(uploadUrl), {
     method: 'PUT',
     headers: { 'Content-Type': file.type || 'application/pdf' },
     body: file,
@@ -255,7 +263,7 @@ export async function uploadSchoolLogo(file: File): Promise<string> {
     },
   );
 
-  const res = await fetch(uploadUrl, {
+  const res = await fetch(assertTrustedR2Url(uploadUrl), {
     method: 'PUT',
     headers: { 'Content-Type': 'image/jpeg' },
     body: blob,

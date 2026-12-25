@@ -19,6 +19,9 @@ export function getR2Client(): S3Client {
   }
 
   const accountId = requireEnv('R2_ACCOUNT_ID');
+  if (!/^[a-zA-Z0-9-]+$/.test(accountId)) {
+    throw new Error('Invalid R2_ACCOUNT_ID format');
+  }
   const accessKeyId = requireEnv('R2_ACCESS_KEY_ID');
   const secretAccessKey = requireEnv('R2_SECRET_ACCESS_KEY');
 
