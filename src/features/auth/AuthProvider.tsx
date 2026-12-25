@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { onIdTokenChanged } from 'firebase/auth';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { auth, db } from '../../lib/firebase';
@@ -8,6 +9,7 @@ import { AuthContext, type AuthState } from './authContext';
 export type { AuthUser, AuthContextValue } from './authContext';
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
   const [state, setState] = useState<AuthState>({ status: 'loading' });
   const [firebaseUser, setFirebaseUser] = useState<import('firebase/auth').User | null>(null);
 
@@ -21,6 +23,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setFirebaseUser(fbUser);
 
       if (!fbUser) {
+        queryClient.clear();
         setState({ status: 'unauthenticated' });
         return;
       }
@@ -31,6 +34,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const role = claims.role as UserRole | undefined;
 
         if (!role) {
+          queryClient.clear();
           setState({ status: 'unauthenticated' });
           return;
         }
@@ -52,7 +56,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
 
     return unsubscribe;
-  }, []);
+  }, [queryClient]);
 
   // Sync displayName and enforce server-side deactivation / forced password reset in real time
   const uid = state.status === 'authenticated' ? state.user.uid : null;
@@ -68,6 +72,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (auth) {
           await auth.signOut();
         }
+        queryClient.clear();
         setState({ status: 'unauthenticated' });
         return;
       }
@@ -85,7 +90,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     });
     return unsub;
-  }, [uid, currentMustChange, firebaseUser]);
+  }, [uid, currentMustChange, firebaseUser, queryClient]);
 
   const refreshToken = useMemo(
     () => async () => {
@@ -115,9 +120,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (auth) {
         await auth.signOut();
       }
+      queryClient.clear();
       setState({ status: 'unauthenticated' });
     },
-    [],
+    [queryClient],
   );
 
   return (
