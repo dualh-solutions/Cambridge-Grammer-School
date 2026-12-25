@@ -120,7 +120,9 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   // Auto-mark any enrolled students not in body.records as Present
   const finalRecords: Record<string, AttendanceStatus> = {};
   for (const studentId of enrolledStudentIds) {
-    finalRecords[studentId] = body.records[studentId] ?? 'P';
+    finalRecords[studentId] = Object.hasOwn(body.records, studentId)
+      ? body.records[studentId]
+      : 'P';
   }
 
   // 6. Compute counts

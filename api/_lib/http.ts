@@ -140,6 +140,16 @@ export function requirePost(req: IncomingMessage, res: ServerResponse): boolean 
   return true;
 }
 
+const FORBIDDEN_PROTO_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+/**
+ * Parses JSON while stripping prototype-pollution keys (`__proto__`, `constructor`, `prototype`)
+ * at every nesting depth.
+ */
+export function safeJsonParse(raw: string): unknown {
+  return JSON.parse(raw, (key, value) => (FORBIDDEN_PROTO_KEYS.has(key) ? undefined : value));
+}
+
 export async function readJsonBody(req: IncomingMessage): Promise<unknown> {
   const contentLengthHeader = req.headers?.['content-length'];
   const rawLen = Array.isArray(contentLengthHeader)
@@ -158,7 +168,7 @@ export async function readJsonBody(req: IncomingMessage): Promise<unknown> {
       if (Buffer.byteLength(reqWithBody.body, 'utf8') > MAX_BODY_BYTES) {
         throw new PayloadTooLargeError();
       }
-      return reqWithBody.body.length > 0 ? JSON.parse(reqWithBody.body) : {};
+      return reqWithBody.body.length > 0 ? safeJsonParse(reqWithBody.body) : {};
     }
     return reqWithBody.body;
   }
@@ -179,7 +189,7 @@ export async function readJsonBody(req: IncomingMessage): Promise<unknown> {
   if (!raw) {
     return {};
   }
-  return JSON.parse(raw);
+  return safeJsonParse(raw);
 }
 
 export async function parseBody<T>(

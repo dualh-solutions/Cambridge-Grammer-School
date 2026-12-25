@@ -59,7 +59,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   const deltaIncrements: Record<string, Record<AttendanceStatus, number>> = {};
 
   for (const [studentId, newStatus] of Object.entries(body.changes)) {
-    const oldStatus = oldRecords[studentId];
+    const oldStatus = Object.hasOwn(oldRecords, studentId) ? oldRecords[studentId] : undefined;
     if (!oldStatus) {
       sendError(res, 400, 'VALIDATION', `Student ${studentId} is not in the original sheet`);
       return;

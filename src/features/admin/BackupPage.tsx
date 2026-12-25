@@ -111,7 +111,9 @@ export function BackupPage() {
     if (!file) return;
     try {
       const text = await file.text();
-      const parsed = JSON.parse(text) as BackupBundle;
+      const parsed = JSON.parse(text, (key, value) =>
+        key === '__proto__' || key === 'constructor' || key === 'prototype' ? undefined : value,
+      ) as BackupBundle;
       if (!parsed.collections || typeof parsed.collections !== 'object') {
         throw new Error('Invalid backup file format');
       }
