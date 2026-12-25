@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { signInWithEmailAndPassword } from 'firebase/auth';
@@ -21,9 +21,32 @@ function resolveEmail(identifier: string): string {
   }
 }
 
+const MAX_CLIENT_ATTEMPTS = 5;
+const COOLDOWN_SECONDS = 30;
+
 export function LoginPage() {
   const [serverError, setServerError] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
+  const [failedAttempts, setFailedAttempts] = useState(0);
+  const [cooldownUntil, setCooldownUntil] = useState<number | null>(null);
+  const [remainingSeconds, setRemainingSeconds] = useState(0);
+
+  useEffect(() => {
+    if (!cooldownUntil) return;
+    const tick = () => {
+      const left = Math.ceil((cooldownUntil - Date.now()) / 1000);
+      if (left <= 0) {
+        setCooldownUntil(null);
+        setRemainingSeconds(0);
+        setFailedAttempts(0);
+      } else {
+        setRemainingSeconds(left);
+      }
+    };
+    tick();
+    const id = window.setInterval(tick, 1000);
+    return () => window.clearInterval(id);
+  }, [cooldownUntil]);
 
   const {
     register,
@@ -38,11 +61,21 @@ export function LoginPage() {
       setServerError('Firebase is not configured. Check your .env.local file.');
       return;
     }
+    if (cooldownUntil && Date.now() < cooldownUntil) {
+      setServerError(`Too many failed attempts. Please wait ${remainingSeconds}s and try again.`);
+      return;
+    }
     setServerError(null);
     try {
       const email = resolveEmail(values.identifier);
       await signInWithEmailAndPassword(auth, email, values.password);
+      setFailedAttempts(0);
     } catch (err) {
+      const nextAttempts = failedAttempts + 1;
+      setFailedAttempts(nextAttempts);
+      if (nextAttempts >= MAX_CLIENT_ATTEMPTS) {
+        setCooldownUntil(Date.now() + COOLDOWN_SECONDS * 1000);
+      }
       const code = (err as { code?: string }).code;
       if (
         code === 'auth/invalid-credential' ||
@@ -53,6 +86,7 @@ export function LoginPage() {
       } else if (code === 'auth/user-disabled') {
         setServerError('This account has been deactivated. Contact your administrator.');
       } else if (code === 'auth/too-many-requests') {
+        setCooldownUntil(Date.now() + COOLDOWN_SECONDS * 1000);
         setServerError('Too many failed attempts. Please wait a few minutes and try again.');
       } else {
         setServerError('Sign-in failed. Check your internet connection and try again.');
@@ -162,8 +196,14 @@ export function LoginPage() {
               </div>
             )}
 
-            <Button type="submit" size="lg" loading={isSubmitting} className="w-full">
-              Sign in
+            <Button
+              type="submit"
+              size="lg"
+              loading={isSubmitting}
+              disabled={remainingSeconds > 0}
+              className="w-full"
+            >
+              {remainingSeconds > 0 ? `Wait ${remainingSeconds}s` : 'Sign in'}
             </Button>
           </form>
 

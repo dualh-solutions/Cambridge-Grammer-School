@@ -3,7 +3,7 @@ import type { UserRole } from '../../shared/types.js';
 import { getAdminAuth } from './admin.js';
 import { sendError } from './http.js';
 
-const VALID_ROLES = new Set<UserRole>(['superadmin', 'admin', 'teacher', 'student']);
+export const VALID_ROLES = new Set<UserRole>(['superadmin', 'admin', 'teacher', 'student']);
 export const ALL_ROLES: readonly UserRole[] = ['superadmin', 'admin', 'teacher', 'student'];
 
 export interface VerifiedCaller {
@@ -12,6 +12,7 @@ export interface VerifiedCaller {
   entityId: string | null;
   mustChange: boolean;
   authTime: number;
+  issuedAt: number;
   email: string | null;
 }
 
@@ -84,6 +85,7 @@ export async function verifyCaller(
     entityId,
     mustChange,
     authTime: decoded.auth_time,
+    issuedAt: decoded.iat,
     email: decoded.email ?? null,
   };
 }

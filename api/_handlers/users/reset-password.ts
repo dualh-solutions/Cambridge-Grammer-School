@@ -3,15 +3,20 @@ import { resetPasswordBodySchema } from '../../../shared/schemas/auth.js';
 import { ADMIN_ROLES, type UserRole } from '../../../shared/types.js';
 import { getAdminAuth, getAdminDb } from '../../_lib/admin.js';
 import { writeAuditLog } from '../../_lib/audit.js';
-import { verifyCaller } from '../../_lib/auth.js';
+import { VALID_ROLES, verifyCaller } from '../../_lib/auth.js';
 import { parseBody, requirePost, sendError, sendJson } from '../../_lib/http.js';
 import { generateTempPassword } from '../../_lib/passwords.js';
+import { checkRateLimit } from '../../_lib/rateLimit.js';
 
 export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
   if (!requirePost(req, res)) return;
 
   const caller = await verifyCaller(req, res, { allowedRoles: ADMIN_ROLES });
   if (!caller) return;
+
+  if (!checkRateLimit(res, `reset-password:${caller.uid}`, 10, 10 * 60 * 1000)) {
+    return;
+  }
 
   const body = await parseBody(req, res, resetPasswordBodySchema);
   if (!body) return;
@@ -29,7 +34,13 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     throw err;
   }
 
-  const targetRole = (target.customClaims?.role as UserRole | undefined) ?? 'student';
+  const rawTargetRole = target.customClaims?.role as unknown;
+  if (typeof rawTargetRole !== 'string' || !VALID_ROLES.has(rawTargetRole as UserRole)) {
+    sendError(res, 403, 'FORBIDDEN', 'Target account has no valid role assigned');
+    return;
+  }
+  const targetRole = rawTargetRole as UserRole;
+
   if (targetRole === 'superadmin' && caller.role !== 'superadmin') {
     sendError(res, 403, 'FORBIDDEN', 'Only Super Admin can reset a Super Admin password');
     return;

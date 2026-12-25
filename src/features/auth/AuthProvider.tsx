@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { onAuthStateChanged } from 'firebase/auth';
+import { onIdTokenChanged } from 'firebase/auth';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { auth, db } from '../../lib/firebase';
 import type { UserRole } from '@shared/types';
@@ -17,7 +17,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    const unsubscribe = onAuthStateChanged(auth, async (fbUser) => {
+    const unsubscribe = onIdTokenChanged(auth, async (fbUser) => {
       setFirebaseUser(fbUser);
 
       if (!fbUser) {
@@ -54,14 +54,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return unsubscribe;
   }, []);
 
-  // Keep displayName in sync from the users/{uid} Firestore document
+  // Sync displayName and enforce server-side deactivation / forced password reset in real time
   const uid = state.status === 'authenticated' ? state.user.uid : null;
+  const currentMustChange = state.status === 'authenticated' ? state.user.mustChange : false;
   useEffect(() => {
     if (!uid || !db) return;
     const ref = doc(db, 'users', uid);
-    const unsub = onSnapshot(ref, (snap) => {
+    const unsub = onSnapshot(ref, async (snap) => {
       if (!snap.exists()) return;
       const data = snap.data();
+
+      if (data.active === false) {
+        if (auth) {
+          await auth.signOut();
+        }
+        setState({ status: 'unauthenticated' });
+        return;
+      }
+
+      if (data.mustChange === true && !currentMustChange && firebaseUser) {
+        await firebaseUser.getIdTokenResult(true).catch(() => undefined);
+      }
+
       if (typeof data.displayName === 'string') {
         setState((prev) =>
           prev.status === 'authenticated' && data.displayName !== prev.user.displayName
@@ -71,7 +85,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     });
     return unsub;
-  }, [uid]);
+  }, [uid, currentMustChange, firebaseUser]);
 
   const refreshToken = useMemo(
     () => async () => {
