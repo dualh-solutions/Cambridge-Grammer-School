@@ -7,6 +7,9 @@
  * The server's api/_lib/ids.ts contains the same logic plus buildLoginEmail().
  */
 export function normalizeId(raw: string): string {
+  if (raw.length > 256) {
+    throw new Error('ID exceeds maximum length');
+  }
   const normalized = raw
     .trim()
     .toLowerCase()

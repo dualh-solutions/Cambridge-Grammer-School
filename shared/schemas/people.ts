@@ -118,14 +118,14 @@ export const fileUploadUrlSchema = z.object({
 export type FileUploadUrlInput = z.infer<typeof fileUploadUrlSchema>;
 
 export const fileDownloadUrlSchema = z.object({
-  r2Key: z.string().trim().min(1),
+  r2Key: z.string().trim().min(1).max(256),
 });
 export type FileDownloadUrlInput = z.infer<typeof fileDownloadUrlSchema>;
 
 export const fileDeleteSchema = z.object({
-  r2Key: z.string().trim().min(1),
-  studentId: z.string().trim().optional(),
-  documentId: z.string().trim().optional(),
+  r2Key: z.string().trim().min(1).max(256),
+  studentId: z.string().trim().max(128).optional(),
+  documentId: z.string().trim().max(128).optional(),
 });
 export type FileDeleteInput = z.infer<typeof fileDeleteSchema>;
 

@@ -27,7 +27,7 @@ export interface VerifyAuthOptions {
 function extractBearerToken(req: IncomingMessage): string | null {
   const header = req.headers.authorization;
   const raw = Array.isArray(header) ? header[0] : header;
-  if (!raw) return null;
+  if (!raw || raw.length > MAX_JWT_LENGTH + 64) return null;
 
   const match = /^Bearer\s+(.+)$/i.exec(raw.trim());
   return match ? match[1].trim() : null;

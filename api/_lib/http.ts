@@ -65,6 +65,10 @@ export function applyCors(req: IncomingMessage, res: ServerResponse, route: stri
     : 'Content-Type, Authorization';
 
   if (rawOrigin !== undefined) {
+    if (rawOrigin.length > 512) {
+      sendError(res, 403, 'FORBIDDEN', 'Origin header too long');
+      return false;
+    }
     const normalizedOrigin = rawOrigin.replace(/\/+$/, '');
     const allowed = getAllowedOrigins(req);
     res.setHeader('Vary', 'Origin');
