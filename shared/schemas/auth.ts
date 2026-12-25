@@ -19,14 +19,18 @@ export const changePasswordSchema = z
     path: ['confirmPassword'],
   });
 
-export const resetPasswordBodySchema = z.object({
-  uid: z.string().trim().min(1, 'User ID is required').refine(isSafeFirestoreId, 'Invalid User ID'),
-});
+export const resetPasswordBodySchema = z
+  .object({
+    uid: z.string().trim().min(1, 'User ID is required').refine(isSafeFirestoreId, 'Invalid User ID'),
+  })
+  .strict();
 
-export const setActiveBodySchema = z.object({
-  uid: z.string().trim().min(1, 'User ID is required').refine(isSafeFirestoreId, 'Invalid User ID'),
-  active: z.boolean(),
-});
+export const setActiveBodySchema = z
+  .object({
+    uid: z.string().trim().min(1, 'User ID is required').refine(isSafeFirestoreId, 'Invalid User ID'),
+    active: z.boolean(),
+  })
+  .strict();
 
 export type LoginFormValues = z.infer<typeof loginSchema>;
 export type ChangePasswordFormValues = z.infer<typeof changePasswordSchema>;

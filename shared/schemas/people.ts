@@ -46,7 +46,7 @@ export const updateStudentSchema = z.object({
     .optional()
     .or(z.literal('')),
   status: z.enum(['active', 'withdrawn', 'graduated']).optional(),
-});
+}).strict();
 export type UpdateStudentInput = z.infer<typeof updateStudentSchema>;
 
 export const enrollStudentSchema = z.object({
@@ -91,7 +91,7 @@ export const updateTeacherSchema = z.object({
     .optional()
     .or(z.literal('')),
   status: z.enum(['active', 'inactive']).optional(),
-});
+}).strict();
 export type UpdateTeacherInput = z.infer<typeof updateTeacherSchema>;
 
 // ─── File Upload & Storage Schemas ────────────────────────────────────────────

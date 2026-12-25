@@ -9,7 +9,7 @@ import { ADMIN_ROLES } from '../../../shared/types.js';
 import { getAdminDb } from '../../_lib/admin.js';
 import { writeAuditLog } from '../../_lib/audit.js';
 import { verifyCaller } from '../../_lib/auth.js';
-import { parseBody, requirePost, sendJson } from '../../_lib/http.js';
+import { parseBody, requirePost, sendError, sendJson } from '../../_lib/http.js';
 
 export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
   if (!requirePost(req, res)) return;
@@ -19,6 +19,11 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
 
   const body = await parseBody(req, res, restoreBackupSchema);
   if (!body) return;
+
+  if (body.collection === 'settings' && body.docs.some((d) => d.id === 'counters')) {
+    sendError(res, 403, 'FORBIDDEN', 'System counters cannot be overwritten via restore');
+    return;
+  }
 
   const db = getAdminDb();
   const collRef = db.collection(body.collection);
