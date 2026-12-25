@@ -209,8 +209,7 @@ export async function parseBody<T>(
       sendError(res, 413, 'VALIDATION', err.message);
       return null;
     }
-    const msg = err instanceof Error ? err.message : 'Invalid JSON body';
-    sendError(res, 400, 'VALIDATION', msg);
+    sendError(res, 400, 'VALIDATION', 'Invalid JSON body');
     return null;
   }
 

@@ -71,6 +71,9 @@ function localApiPlugin(): Plugin {
 
 export default defineConfig({
   plugins: [react(), localApiPlugin()],
+  build: {
+    sourcemap: false,
+  },
   resolve: {
     alias: {
       '@shared': path.resolve(__dirname, 'shared'),

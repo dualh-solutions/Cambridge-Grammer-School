@@ -189,12 +189,16 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
         temporaryPassword,
       });
     } catch (err) {
+      console.error(
+        `[api/import/students] row ${rowNumber} failed:`,
+        err instanceof Error ? err.message : 'Unknown error',
+      );
       results.push({
         rowNumber,
         admissionNo: row.admissionNo,
         fullName: row.fullName,
         ok: false,
-        error: err instanceof Error ? err.message : 'Unknown import error',
+        error: 'Failed to import student record',
       });
     }
   }
