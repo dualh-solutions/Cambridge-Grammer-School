@@ -574,7 +574,10 @@ function DocumentsTab({
 
   async function downloadDoc(r2Key: string) {
     const url = await getDownloadUrl(r2Key);
-    window.open(url, '_blank');
+    if (!/^https?:\/\//i.test(url)) {
+      throw new Error('Blocked unsafe download URL');
+    }
+    window.open(url, '_blank', 'noopener,noreferrer');
   }
 
   return (
