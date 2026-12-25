@@ -1,0 +1,15 @@
+title = "Cambridge School Portal Gitleaks Config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Allow test mock tokens and static guard token lists"
+paths = [
+  '''api/_handlers/health\.test\.ts''',
+  '''src/lib/secret-guard\.test\.ts''',
+  '''src/lib/xss-guard\.test\.ts''',
+  '''api/access-control\.test\.ts''',
+  '''api/auth-security\.test\.ts''',
+  '''api/files-security\.test\.ts''',
+]
