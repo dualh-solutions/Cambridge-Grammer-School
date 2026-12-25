@@ -5,7 +5,7 @@ import { z } from 'zod';
 const mockVerifyIdToken = vi.fn();
 const mockAttendanceGet = vi.fn();
 
-vi.mock('./_lib/admin', () => ({
+vi.mock('../../api/_lib/admin', () => ({
   getAdminAuth: () => ({ verifyIdToken: mockVerifyIdToken }),
   getAdminDb: () => ({
     collection: () => ({
@@ -16,8 +16,8 @@ vi.mock('./_lib/admin', () => ({
   }),
 }));
 
-import attendanceCorrectHandler from './_handlers/attendance/correct.js';
-import { parseBody, safeJsonParse } from './_lib/http.js';
+import attendanceCorrectHandler from '../../api/_handlers/attendance/correct.js';
+import { parseBody, safeJsonParse } from '../../api/_lib/http.js';
 
 function createMockReq(body: unknown) {
   return {

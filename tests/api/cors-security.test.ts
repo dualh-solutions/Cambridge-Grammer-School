@@ -1,13 +1,13 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('./_lib/admin', () => ({
+vi.mock('../../api/_lib/admin', () => ({
   getAdminAuth: () => ({ verifyIdToken: vi.fn() }),
   getAdminDb: () => ({}),
 }));
 
-import { resetRateLimits } from './_lib/rateLimit.js';
-import routerHandler from './index.js';
+import { resetRateLimits } from '../../api/_lib/rateLimit.js';
+import routerHandler from '../../api/index.js';
 
 function createMockReq(method: string, url: string, headers: Record<string, string> = {}) {
   return {

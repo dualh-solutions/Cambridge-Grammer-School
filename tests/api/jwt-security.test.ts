@@ -3,13 +3,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockVerifyIdToken = vi.fn();
 
-vi.mock('./_lib/admin', () => ({
+vi.mock('../../api/_lib/admin', () => ({
   getAdminAuth: () => ({
     verifyIdToken: mockVerifyIdToken,
   }),
 }));
 
-import { ALL_ROLES, verifyCaller } from './_lib/auth.js';
+import { ALL_ROLES, verifyCaller } from '../../api/_lib/auth.js';
 
 function makeFakeJwt(header: Record<string, unknown>, payload: Record<string, unknown> = { sub: 'u-1' }): string {
   const h = Buffer.from(JSON.stringify(header)).toString('base64url');

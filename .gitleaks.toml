@@ -9,7 +9,7 @@ paths = [
   '''api/_handlers/health\.test\.ts''',
   '''src/lib/secret-guard\.test\.ts''',
   '''src/lib/xss-guard\.test\.ts''',
-  '''api/access-control\.test\.ts''',
-  '''api/auth-security\.test\.ts''',
-  '''api/files-security\.test\.ts''',
+  '''tests/api/access-control\.test\.ts''',
+  '''tests/api/auth-security\.test\.ts''',
+  '''tests/api/files-security\.test\.ts''',
 ]

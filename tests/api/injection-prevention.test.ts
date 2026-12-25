@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mockVerifyIdToken = vi.fn();
 const mockCollection = vi.fn();
 
-vi.mock('./_lib/admin', () => ({
+vi.mock('../../api/_lib/admin', () => ({
   getAdminAuth: () => ({
     verifyIdToken: mockVerifyIdToken,
   }),
@@ -13,15 +13,15 @@ vi.mock('./_lib/admin', () => ({
   }),
 }));
 
-vi.mock('./_lib/audit', () => ({
+vi.mock('../../api/_lib/audit', () => ({
   writeAuditLog: vi.fn(),
 }));
 
-import { isSafeFirestoreId } from '../shared/ids.js';
-import { publishExamSchema } from '../shared/schemas/exams.js';
-import { restoreBackupSchema } from '../shared/schemas/promotion.js';
-import backupExportHandler from './_handlers/backup/export.js';
-import backupRestoreHandler from './_handlers/backup/restore.js';
+import { isSafeFirestoreId } from '../../shared/ids.js';
+import { publishExamSchema } from '../../shared/schemas/exams.js';
+import { restoreBackupSchema } from '../../shared/schemas/promotion.js';
+import backupExportHandler from '../../api/_handlers/backup/export.js';
+import backupRestoreHandler from '../../api/_handlers/backup/restore.js';
 
 function createMockReq(method: string, url: string, body?: unknown) {
   return {

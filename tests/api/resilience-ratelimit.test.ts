@@ -4,7 +4,7 @@ import { z } from 'zod';
 
 const mockRunTransaction = vi.fn();
 
-vi.mock('./_lib/admin', () => ({
+vi.mock('../../api/_lib/admin', () => ({
   getAdminDb: () => ({
     collection: () => ({
       doc: () => ({}),
@@ -16,13 +16,13 @@ vi.mock('./_lib/admin', () => ({
   }),
 }));
 
-import { MAX_BODY_BYTES, parseBody } from './_lib/http.js';
+import { MAX_BODY_BYTES, parseBody } from '../../api/_lib/http.js';
 import {
   checkDistributedRateLimit,
   getClientIp,
   resetRateLimits,
-} from './_lib/rateLimit.js';
-import routerHandler, { MAX_URL_LENGTH } from './index.js';
+} from '../../api/_lib/rateLimit.js';
+import routerHandler, { MAX_URL_LENGTH } from '../../api/index.js';
 
 function createMockReq(
   method: string,

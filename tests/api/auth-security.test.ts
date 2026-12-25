@@ -9,7 +9,7 @@ const mockRevokeRefreshTokens = vi.fn();
 const mockUserDocGet = vi.fn();
 const mockUserDocSet = vi.fn();
 
-vi.mock('./_lib/admin', () => ({
+vi.mock('../../api/_lib/admin', () => ({
   getAdminAuth: () => ({
     verifyIdToken: mockVerifyIdToken,
     setCustomUserClaims: mockSetCustomUserClaims,
@@ -27,14 +27,14 @@ vi.mock('./_lib/admin', () => ({
   }),
 }));
 
-vi.mock('./_lib/audit', () => ({
+vi.mock('../../api/_lib/audit', () => ({
   writeAuditLog: vi.fn(),
 }));
 
-import clearMustChangeHandler from './_handlers/users/clear-must-change.js';
-import resetPasswordHandler from './_handlers/users/reset-password.js';
-import setActiveHandler from './_handlers/users/set-active.js';
-import { checkRateLimit, resetRateLimits } from './_lib/rateLimit.js';
+import clearMustChangeHandler from '../../api/_handlers/users/clear-must-change.js';
+import resetPasswordHandler from '../../api/_handlers/users/reset-password.js';
+import setActiveHandler from '../../api/_handlers/users/set-active.js';
+import { checkRateLimit, resetRateLimits } from '../../api/_lib/rateLimit.js';
 
 function createMockReq(method: string, body?: unknown) {
   return {

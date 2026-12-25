@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mockVerifyIdToken = vi.fn();
 const mockTeacherDocGet = vi.fn();
 
-vi.mock('./_lib/admin', () => ({
+vi.mock('../../api/_lib/admin', () => ({
   getAdminAuth: () => ({
     verifyIdToken: mockVerifyIdToken,
   }),
@@ -19,17 +19,17 @@ vi.mock('./_lib/admin', () => ({
   }),
 }));
 
-vi.mock('./_lib/r2', () => ({
+vi.mock('../../api/_lib/r2', () => ({
   getR2Client: () => ({ send: vi.fn() }),
   getR2Bucket: () => 'test-bucket',
 }));
 
-vi.mock('./_lib/audit', () => ({
+vi.mock('../../api/_lib/audit', () => ({
   writeAuditLog: vi.fn(),
 }));
 
-import attendanceSubmitHandler from './_handlers/attendance/submit.js';
-import filesDownloadHandler from './_handlers/files/download-url.js';
+import attendanceSubmitHandler from '../../api/_handlers/attendance/submit.js';
+import filesDownloadHandler from '../../api/_handlers/files/download-url.js';
 
 function createMockReq(body: unknown) {
   return {

@@ -3,15 +3,15 @@ import path from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('./_lib/admin', () => ({
+vi.mock('../../api/_lib/admin', () => ({
   getAdminAuth: () => ({ verifyIdToken: vi.fn() }),
   getAdminDb: () => ({}),
 }));
 
-import { normalizeId } from '../shared/ids.js';
-import { fileDownloadUrlSchema } from '../shared/schemas/people.js';
-import { ALL_ROLES, verifyCaller } from './_lib/auth.js';
-import { applyCors } from './_lib/http.js';
+import { normalizeId } from '../../shared/ids.js';
+import { fileDownloadUrlSchema } from '../../shared/schemas/people.js';
+import { ALL_ROLES, verifyCaller } from '../../api/_lib/auth.js';
+import { applyCors } from '../../api/_lib/http.js';
 
 function collectCodeFiles(dir: string): string[] {
   if (!fs.existsSync(dir)) return [];

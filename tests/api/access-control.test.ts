@@ -5,7 +5,7 @@ const mockVerifyIdToken = vi.fn();
 const mockGetUser = vi.fn();
 const mockTeacherDocGet = vi.fn();
 
-vi.mock('./_lib/admin', () => ({
+vi.mock('../../api/_lib/admin', () => ({
   getAdminAuth: () => ({
     verifyIdToken: mockVerifyIdToken,
     getUser: mockGetUser,
@@ -19,18 +19,18 @@ vi.mock('./_lib/admin', () => ({
   }),
 }));
 
-vi.mock('./_lib/r2', () => ({
+vi.mock('../../api/_lib/r2', () => ({
   getR2Client: () => ({ send: vi.fn() }),
   getR2Bucket: () => 'test-bucket',
 }));
 
-vi.mock('./_lib/audit', () => ({
+vi.mock('../../api/_lib/audit', () => ({
   writeAuditLog: vi.fn(),
 }));
 
-import { verifyCaller } from './_lib/auth.js';
-import { resetRateLimits } from './_lib/rateLimit.js';
-import routerHandler, { ROUTES } from './index.js';
+import { verifyCaller } from '../../api/_lib/auth.js';
+import { resetRateLimits } from '../../api/_lib/rateLimit.js';
+import routerHandler, { ROUTES } from '../../api/index.js';
 
 function createMockReq(
   method: string,

@@ -7,7 +7,7 @@ const mockStudentGet = vi.fn();
 const mockStudentUpdate = vi.fn();
 const mockDocSet = vi.fn();
 
-vi.mock('./_lib/admin', () => ({
+vi.mock('../../api/_lib/admin', () => ({
   getAdminAuth: () => ({
     verifyIdToken: mockVerifyIdToken,
   }),
@@ -21,22 +21,22 @@ vi.mock('./_lib/admin', () => ({
   }),
 }));
 
-vi.mock('./_lib/r2', () => ({
+vi.mock('../../api/_lib/r2', () => ({
   getR2Client: () => ({ send: mockR2Send }),
   getR2Bucket: () => 'test-bucket',
 }));
 
-vi.mock('./_lib/audit', () => ({
+vi.mock('../../api/_lib/audit', () => ({
   writeAuditLog: vi.fn(),
 }));
 
-import confirmHandler from './_handlers/files/confirm.js';
-import uploadUrlHandler from './_handlers/files/upload-url.js';
+import confirmHandler from '../../api/_handlers/files/confirm.js';
+import uploadUrlHandler from '../../api/_handlers/files/upload-url.js';
 import {
   detectFileSignature,
   isAllowedSignatureForTarget,
   sanitizeFileName,
-} from './_lib/fileValidation.js';
+} from '../../api/_lib/fileValidation.js';
 
 function createMockReq(body: unknown) {
   return {

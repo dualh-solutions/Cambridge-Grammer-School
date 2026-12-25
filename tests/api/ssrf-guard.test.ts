@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { validateOutboundUrl } from './_lib/ssrf.js';
+import { validateOutboundUrl } from '../../api/_lib/ssrf.js';
 
 function collectApiFiles(dir: string): string[] {
   const entries = fs.readdirSync(dir, { withFileTypes: true });
